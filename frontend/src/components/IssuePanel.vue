@@ -8,6 +8,7 @@ import Icon from './Icon.vue';
 import IssueTagsEditor from './IssueTagsEditor.vue';
 import PagedSelect from './PagedSelect.vue';
 import IssueRelations from './IssueRelations.vue';
+import IssueWatch from './IssueWatch.vue';
 import MarkdownEditor from './MarkdownEditor.vue';
 import MarkdownContent from './MarkdownContent.vue';
 import { api } from '../api/index.js';
@@ -21,6 +22,38 @@ const dialog = ref(null), descriptionEditor = ref(null), saveError = ref(null);
 const propertiesOpen = ref(true), titleError = ref('');
 const formId = useId();
 const form = reactive({ parentIssueId: '', relatedIssueIds: [] });
+const milestoneOptions = ref([]);
+let milestoneGeneration = 0;
+watch(() => form.projectId, async project => { const current = ++milestoneGeneration; milestoneOptions.value = []; if (!project) return; try { const result = await api.milestones(project, { perPage: 100 }); if (current === milestoneGeneration) milestoneOptions.value = result.items; } catch (failure) { if (current === milestoneGeneration) error.value = failure.message; } });
+
+const templateTagNames = ref({});
+const templateOptions = ref([]), templateId = ref(''), templateRevision = ref(0), templateTagIds = ref([]), templateBusy = ref(false);
+let templateGeneration = 0;
+watch(() => form.projectId, async project => {
+  const current = ++templateGeneration;
+  templateOptions.value = []; templateId.value = ''; templateRevision.value = 0; templateTagIds.value = [];
+  if (!project || props.issue || props.todo) return;
+  try { const result = await api.templates(project); if (current === templateGeneration) templateOptions.value = result.items; }
+  catch (failure) { if (current === templateGeneration) error.value = failure.message; }
+});
+async function applyTemplate(event) {
+  const id = event.target.value;
+  event.target.value = templateId.value;
+  if (!id) { templateId.value = ''; templateRevision.value = 0; templateTagIds.value = []; return; }
+  if (id === templateId.value) return;
+  if (descriptionEditor.value?.attachmentDirty || descriptionEditor.value?.uploadBusy || foreignReferences(form.description || '')) { error.value = t('請先處理描述附件再套用範本'); return; }
+  if (!window.confirm(t('套用範本將覆蓋目前欄位, 確定繼續？'))) return;
+  const current = templateGeneration;
+  templateBusy.value = true;
+  try {
+    const item = await api.template(form.projectId, id);
+    if (current !== templateGeneration) return;
+    Object.assign(form, { type: item.type, title: item.titlePrefix, description: item.description, priority: item.priority });
+    templateId.value = id; templateRevision.value = item.revision; templateTagIds.value = [...item.tagIds];
+    await Promise.all(item.tagIds.map(async tag => { try { const value = await api.tag(form.projectId, tag); if (current === templateGeneration) templateTagNames.value[tag] = value.name; } catch { if (current === templateGeneration) templateTagNames.value[tag] = t('標籤已移除'); } }));
+  } catch (failure) { error.value = failure.message; } finally { templateBusy.value = false; }
+}
+
 const relationsTool = ref(null), picked = ref([]), pickedMembers = ref([]), pickedProjects = ref([]), hydratedProject = ref(null), projectLoading = ref(false);
 let projectRequest, projectGeneration=0;
 function lookupForProject(kind, filters, options) { return props.lookup(kind, filters, options, form.projectId); }
@@ -51,7 +84,7 @@ function resetForm() {
   baseRevision.value = props.issue?.revision || 0;
   todoRevision.value = props.todo?.revision || 0;
   Object.assign(form, {
-    title: '', description: '', state: props.defaultState || 'todo', priority: 'normal', type: props.defaultType || 'task', assignee: '', startDate: '', endDate: '', dueDate: '', epicId: props.defaultEpicId || '', estimateMinutes: 0, parentIssueId: '', relatedIssueIds: [],
+    milestoneId: '', title: '', description: '', state: props.defaultState || 'todo', priority: 'normal', type: props.defaultType || 'task', assignee: '', startDate: '', endDate: '', dueDate: '', epicId: props.defaultEpicId || '', estimateMinutes: 0, parentIssueId: '', relatedIssueIds: [],
     ...(props.todo ? { title: props.todo.title, description: props.todo.content ?? props.todo.note } : {}),
     ...(props.issue || {}), projectId: props.issue?.projectId || props.defaultProject || (props.todo ? '' : props.projects[0]?.id) || '',
   });
@@ -69,7 +102,7 @@ function foreignReferences(text) {
 }
 const projectModel = computed({ get: () => form.projectId, set: value => {
   if (value === form.projectId) return;
-  if (descriptionEditor.value?.attachmentDirty || foreignReferences(form.description || '')) { conflict.value = false; error.value = t('描述仍有圖片或未完成上傳, 請先處理圖片再切換專案'); nextTick(() => saveError.value?.focus()); return; }
+  if (templateBusy.value || descriptionEditor.value?.attachmentDirty || foreignReferences(form.description || '')) { conflict.value = false; error.value = t('描述仍有圖片或未完成上傳, 請先處理圖片再切換專案'); nextTick(() => saveError.value?.focus()); return; }
   form.projectId = value; error.value = '';
 } });
 const availableProjects = computed(() => [...new Map([...props.projects, ...pickedProjects.value].map(project=>[project.id,project])).values()]);
@@ -119,7 +152,7 @@ function invalidField(event) {
   }
 }
 watch(() => form.title, () => { titleError.value = ''; });
-const inputDisabled = computed(() => saving.value || projectLoading.value);
+const inputDisabled = computed(() => saving.value || projectLoading.value || templateBusy.value);
 const dirty = computed(() => JSON.stringify(values()) !== savedValues.value || Boolean(descriptionEditor.value?.attachmentDirty));
 defineExpose({ dirty: computed(() => Boolean(tagsTool.value?.dirty) || dirty.value || Boolean(comment.value.trim()) || Boolean(commentEditor.value?.attachmentDirty) || Boolean(relationsTool.value?.dirty)), saving: computed(() => Boolean(tagsTool.value?.saving) || inputDisabled.value || Boolean(descriptionEditor.value?.uploadBusy) || Boolean(commentEditor.value?.uploadBusy)) });
 watch(() => props.issue, () => { if (!dirty.value) resetForm(); });
@@ -142,7 +175,7 @@ onMounted(async () => {
   await nextTick();
   dialog.value.querySelector('[name="title"]').focus();
 });
-onBeforeUnmount(() => { projectGeneration++;projectRequest?.abort();window.removeEventListener('beforeunload', beforeUnload); });
+onBeforeUnmount(() => { milestoneGeneration++; templateGeneration++; projectGeneration++;projectRequest?.abort();window.removeEventListener('beforeunload', beforeUnload); });
 
 /** Attach description files after the issue write, so binding never races the form's own revision. */
 async function attachFiles(issue) {
@@ -157,11 +190,11 @@ async function save() {
   error.value = '';
   const fields = { ...values(), ...(props.issue ? { id: props.issue.id, expectedRevision: baseRevision.value } : { boardId: props.defaultBoardId || 'default' }) };
   const payload = props.todo ? { id: props.todo.id, expectedRevision: todoRevision.value, issue: fields } : fields;
-  const signature = JSON.stringify(payload);
+  const signature = JSON.stringify([payload, templateId.value, templateRevision.value, templateTagIds.value]);
   if (pending?.signature !== signature) pending = { signature, requestId: crypto.randomUUID() };
   try {
     const fieldsChanged = JSON.stringify(values()) !== savedValues.value;
-    const written = created.value || (props.issue && !fieldsChanged ? { id: props.issue.id, revision: baseRevision.value } : await api[props.todo ? 'convertTodo' : props.issue ? 'updateIssue' : 'createIssue']({ ...payload, requestId: pending.requestId }));
+    const written = created.value || (props.issue && !fieldsChanged ? { id: props.issue.id, revision: baseRevision.value } : await (templateId.value && !props.issue && !props.todo ? api.createFromTemplate(form.projectId, templateId.value, { issue: payload, tagIds: templateTagIds.value, expectedRevision: templateRevision.value, requestId: pending.requestId }) : api[props.todo ? 'convertTodo' : props.issue ? 'updateIssue' : 'createIssue']({ ...payload, requestId: pending.requestId })));
     savedValues.value = JSON.stringify(values());
     pending = null;
     if (props.todo) { baseRevision.value = written.revision; emit('converted', written); }
@@ -255,7 +288,11 @@ function timestamp(value) {
         <form id="issue-form" @submit.prevent="save" @invalid.capture="invalidField" :aria-busy="saving">
           <label class="field">{{ t('任務標題') }} <span class="required">*</span><input v-model="form.title" name="title" :placeholder="t('輸入任務標題…')" maxlength="180" required :disabled="inputDisabled" :aria-invalid="Boolean(titleError)" :aria-describedby="titleError ? `${formId}-title-error` : undefined" /><span v-if="titleError" :id="`${formId}-title-error`" class="issue-field-error" role="alert">{{ titleError }}</span></label>
           <div v-if="todo" class="issue-conversion-project"><PagedSelect autoload v-if="projectOptionsLoader" v-model="projectModel" :label="t('專案')" :options="availableProjects" :context="todo?.id || 'new'" :load="projectOptionsLoader" :disabled="inputDisabled || !todo" :empty-label="t('選擇所屬專案')" required @choose="item => { pickedProjects = [...pickedProjects.filter(project=>project.id!==item.id),item]; }" /><label v-else class="field">{{ t('專案') }}<select v-model="projectModel" :aria-label="t('專案')" :disabled="!todo || saving" required><option v-if="todo" value="" disabled>{{ t('選擇所屬專案') }}</option><option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option></select></label></div>
-          <MarkdownEditor ref="descriptionEditor" spacious allow-attachments :existing-attachments="issue?.activityCounts?.attachments || 0" :allow-files="!todo" :file-note="t('儲存後附到任務')" v-model="form.description" :project-id="form.projectId" :label="t('描述')" name="description" :placeholder="t('輸入描述…')" :rows="5" :maxlength="6000" :disabled="inputDisabled" />
+          <IssueWatch v-if="issue?.id && !todo" :project-id="issue.projectId" :issue-id="issue.id" />
+          <label v-if="!issue && !todo && templateOptions.length" class="field">{{ t('任務範本') }}<select :value="templateId" :disabled="inputDisabled || Boolean(created)" @change="applyTemplate"><option value="">{{ t('選擇範本') }}</option><option v-for="item in templateOptions" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
+          <div v-if="templateTagIds.length" class="field"><span>{{ t('標籤') }}</span><ul><li v-for="id in templateTagIds" :key="id">{{ templateTagNames[id] || t('載入中…') }} <button type="button" class="text-button" :disabled="inputDisabled" @click="templateTagIds = templateTagIds.filter(tag => tag !== id)">{{ t('移除') }}</button></li></ul></div>
+          <MarkdownEditor :issue-id="issue?.id" ref="descriptionEditor" spacious allow-attachments :existing-attachments="issue?.activityCounts?.attachments || 0" :allow-files="!todo" :file-note="t('儲存後附到任務')" v-model="form.description" :project-id="form.projectId" :label="t('描述')" name="description" :placeholder="t('輸入描述…')" :rows="5" :maxlength="6000" :disabled="inputDisabled" />
+          <label class="field">{{ t('里程碑') }}<select v-model="form.milestoneId" :disabled="inputDisabled"><option value="">{{ t('未設定') }}</option><option v-for="item in milestoneOptions" :key="item.id" :value="item.id">{{ item.name }}</option><option v-if="form.milestoneId && !milestoneOptions.some(item => item.id === form.milestoneId)" :value="form.milestoneId">{{ t('目前里程碑') }}</option></select></label>
           <details class="issue-properties" :open="propertiesOpen" @toggle="propertiesOpen = $event.target.open"><summary><span>{{ t('任務屬性') }}</span><span>{{ propertySummary }}</span></summary>
           <div class="form-grid">
             <div v-if="!todo"><PagedSelect autoload v-if="projectOptionsLoader" v-model="projectModel" :label="t('專案')" :options="availableProjects" :context="todo?.id || 'new'" :load="projectOptionsLoader" :disabled="inputDisabled || !todo" :empty-label="t('選擇所屬專案')" required @choose="item => { pickedProjects = [...pickedProjects.filter(project=>project.id!==item.id),item]; }" /><label v-else class="field">{{ t('專案') }}<select v-model="projectModel" :aria-label="t('專案')" :disabled="!todo || saving" required><option v-if="todo" value="" disabled>{{ t('選擇所屬專案') }}</option><option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option></select></label></div>
@@ -285,7 +322,7 @@ function timestamp(value) {
               <div class="avatar small">{{ entry.author.slice(0, 1) }}</div><div><div class="comment-meta"><strong>{{ entry.author }}</strong><time>{{ timestamp(entry.createdAt) }}</time></div><MarkdownContent :source="entry.content" :project-id="issue.projectId" /></div>
             </article>
             <form @submit.prevent="sendComment" class="comment-form">
-              <MarkdownEditor ref="commentEditor" :key="commentEditorKey" allow-attachments allow-files :existing-attachments="issue?.activityCounts?.attachments || 0" :file-note="t('送出後附到任務')" :project-id="issue.projectId" v-model="comment" :label="t('新增留言')" :placeholder="t('輸入留言…')" :maxlength="2000" :rows="3" :disabled="inputDisabled" />
+              <MarkdownEditor :issue-id="issue.id" ref="commentEditor" :key="commentEditorKey" allow-attachments allow-files :existing-attachments="issue?.activityCounts?.attachments || 0" :file-note="t('送出後附到任務')" :project-id="issue.projectId" v-model="comment" :label="t('新增留言')" :placeholder="t('輸入留言…')" :maxlength="2000" :rows="3" :disabled="inputDisabled" />
               <button class="button secondary" :disabled="inputDisabled || commentEditor?.attachmentBlocked || !(comment.trim() || commentEditor?.filesPending)">{{ t('送出留言') }} <Icon name="arrow" :size="16" /></button>
             </form>
           </div>

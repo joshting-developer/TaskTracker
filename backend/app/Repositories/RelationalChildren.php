@@ -5,11 +5,15 @@ namespace App\Repositories;
 use App\Database\DatabaseTimes;
 use App\Domain\Fields;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /** 管理狀態、留言、關聯、收錄與歷史子表，批次讀取避免逐任務N+1。 */
 class RelationalChildren
 {
     private array $rows = [];
+
+    /** TT-190：早期 migration 內的資料匯入早於留言作者欄位建立, 欄位不存在時不讀寫 */
+    private ?bool $hasCommentAuthor = null;
 
     /** 批次預載單一種類的子資料。
      * @param  string  $kind  實體種類
@@ -136,9 +140,13 @@ class RelationalChildren
         }
         if ($kind === 'issues') {
             $comments = [];
+            $this->hasCommentAuthor ??= Schema::hasColumn('issue_comments', 'author_member_id');
+            $authorIds = $this->hasCommentAuthor ? DB::table('workspace_members')->where('workspace_id', $row->workspace_id)->whereIn('user_id', array_column($value['comments'] ?? [], 'authorMemberId'))->pluck('id', 'user_id') : collect();
+            $existingAuthors = $this->hasCommentAuthor ? DB::table('issue_comments')->where('issue_id', $row->id)->pluck('author_member_id', 'public_id') : collect();
             foreach ($value['comments'] ?? [] as $position => $comment) {
                 $comments[] = [
                     'public_id' => $comment['id'], 'content' => $comment['content'],
+                    ...($this->hasCommentAuthor ? ['author_member_id' => $authorIds[$comment['authorMemberId'] ?? ''] ?? $existingAuthors[$comment['id']] ?? null] : []),
                     'author' => $comment['author'], 'created_at' => DatabaseTimes::store($comment['createdAt'] ?? null),
                     'position' => $position,
                 ];

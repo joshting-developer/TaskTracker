@@ -10,6 +10,7 @@ use App\Http\Resources\ApiResponse;
 use App\Http\Resources\Queries\PageResource;
 use App\Http\WorkspaceTransaction;
 use App\Services\WorkspaceTimeReport;
+use Illuminate\Http\Response;
 
 /** 工時分析的有界讀取入口 */
 class TimeReportsController extends Controller
@@ -21,6 +22,25 @@ class TimeReportsController extends Controller
      * @param  WorkspaceTimeReport  $reports  工時分析用例
      */
     public function __construct(private WorkspaceTransaction $workspace, private WorkspaceTimeReport $reports) {}
+
+    /**
+     * 回傳符合報表範圍的 CSV 下載。
+     *
+     * @param  TimeReportQueryRequest  $request  已驗證 HTTP 請求
+     * @return Response
+     */
+    public function export(TimeReportQueryRequest $request): Response
+    {
+        $csv = $this->workspace->read($request, fn (WorkspaceContext $context) => $this->reports->export($context, $request->toDto()));
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="time-report.csv"',
+            'Content-Length' => (string) strlen($csv),
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
 
     /**
      * 回傳統計, 不附帶選項與任務明細

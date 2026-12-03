@@ -53,7 +53,7 @@ Base URL是你實際部署Pavenro的origin。公開Bearer前綴為`/api/public/v
 | --- | --- | --- |
 | `GET /api/public/v1/notifications` | read | 依產生順序遞增；`limit` 1–100（預設50）, `after` 帶上次的 `nextAfter`；回 `{items, nextAfter, hasMore}` |
 
-每筆是 `id`、`kind`、`subject`、`projectId`、`issueId`、`identifier`、`createdAt`, 不帶正文和收件Email。`kind` 有 general、assigned、epic、comment、status、status_important（改成已關閉或待驗收）。本人現在不能讀該專案（issue.read）的通知會跳過, 所以一次可能少於 `limit` 筆, 但 `nextAfter` 照樣往前。網頁目前沒有任務通知的已讀狀態, 所以這裡沒有未讀篩選或標記已讀；交辦給自己的紙條請讀 `/todos?scope=mine`。錯誤代碼：400 INVALID_INPUT、401 UNAUTHENTICATED、403 FORBIDDEN、429 RATE_LIMIT
+每筆是 `id`、`kind`、`subject`、`projectId`、`issueId`、`identifier`、`createdAt`, 不帶正文和收件Email。`kind` 有 general、assigned、epic、comment、status、status_important（改成已關閉或待驗收）。本人現在不能讀該專案（issue.read）的通知會跳過, 所以一次可能少於 `limit` 筆, 但 `nextAfter` 照樣往前。0.29.0 起提供與網頁共用的 readAt、unread 篩選與標記已讀；交辦給自己的紙條請讀 `/todos?scope=mine`。錯誤代碼：400 INVALID_INPUT、401 UNAUTHENTICATED、403 FORBIDDEN、429 RATE_LIMIT
 
 ## 認證、Scope與工作區
 
@@ -289,3 +289,17 @@ PDF／ZIP與圖片共用既有附件路由及授權, 但一般附件只能下載
 ## 0.28.0：提早開始時改開始日
 
 建立或更新卡片時, 只要狀態離開 `open`（開工或直接結案）且結果的 `startDate` 晚於台北今天, 伺服器會把 `startDate` 改成台北今天, 代表實際開始日。狀態沒有改變、仍是 `open` 或開始日已經過去時不會動；`endDate` 不會被伺服器改。同次 PATCH 送 `state: closed` 與今天的 `endDate` 也因此能通過「結束日不可早於開始日」的檢查。回應與歷史紀錄都看得到調整後的日期, Web、PAT 與 GPT Plugin 使用同一規則
+
+## 0.29.0：任務收件匣與追蹤
+
+GET /api/public/v1/notifications 保留 after／limit cursor, 新增 unread=1 與 reason／readAt, 僅回本人仍有 issue.read 的通知。紙條通知不混入。
+POST /api/public/v1/notifications/read 需 write scope 與 requestId, 指定 ids（最多100筆）或 before（UTC時間）, 兩者擇一, 回傳 updated。
+GET／PUT /api/public/v1/projects/{project}/issues/{issue}/watch 讀寫本人追蹤；PUT 需 write scope、watching boolean 與 requestId, 仍需 issue.read。
+留言／描述可用 @[名稱](member:<User ID>) 提及有效成員, 程式碼／引用不觸發, 最多20人；本人不收到自己操作的通知。取消追蹤後不再自動追蹤, 提及仍會通知。
+
+
+## 0.30.0：里程碑與專案封存
+
+GET `/api/public/v1/projects/{project}/milestones`（read Scope＋issue.read）回 items／page／perPage／lastPage／total, 每頁最多 100。每項包含 id、name、targetDate、state（active／completed）、revision、total、closed、progress。closed／total 各卡只計一次, 無卡進度為 0。
+
+卡片列表、詳細、增量與新增／修改支援 `milestoneId`, 空字串表示未設定或清除, 只能使用同專案有效里程碑。專案回 `archivedAt`；封存後仍可讀取, 專案寫入回 409 `PROJECT_ARCHIVED`, 重播前也會檢查。封存／還原與里程碑 CRUD 目前只提供站內管理, PAT 僅讀里程碑及修改卡片欄位。

@@ -23,6 +23,7 @@ function parserFor(attachments) { return new Marked({
     },
     link({ href, tokens }) {
       const label = this.parser.parseInline(tokens);
+      if (/^member:[A-Za-z0-9-]{1,200}$/.test(href)) return `<span class="member-mention">${label}</span>`;
       return safeHref(href) ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${label}</a>` : label;
     },
     // 只讓伺服器附件參照進入可信占位, 不接受內容提供 src 或 HTML
@@ -43,7 +44,7 @@ export function renderMarkdownDocument(source, images = false) {
   const attachments = [];
   const html = DOMPurify.sanitize(parserFor(images ? attachments : null).parse(source || ''), {
     ALLOWED_TAGS: ['p', 'br', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'em', 'del', 'blockquote', 'pre', 'code', 'ul', 'ol', 'li', 'a', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'input', 'span'],
-    ALLOWED_ATTR: ['href', 'title', 'target', 'rel', 'start', 'align', 'type', 'disabled', 'checked', 'data-attachment-slot'],
+    ALLOWED_ATTR: ['href', 'title', 'target', 'rel', 'start', 'align', 'type', 'disabled', 'checked', 'data-attachment-slot', 'class'],
     ALLOW_DATA_ATTR: false,
     ALLOW_ARIA_ATTR: false,
   });

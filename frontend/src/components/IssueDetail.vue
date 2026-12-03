@@ -7,6 +7,7 @@ import { onTabKeydown } from '../ui/tabs.js';
 import Icon from './Icon.vue';
 import IssueTagsEditor from './IssueTagsEditor.vue';
 import AttachmentFiles from './AttachmentFiles.vue';
+import IssueWatch from './IssueWatch.vue';
 import MarkdownEditor from './MarkdownEditor.vue';
 import MarkdownContent from './MarkdownContent.vue';
 import TimeEntryDrawer from './TimeEntryDrawer.vue';
@@ -133,6 +134,7 @@ function timeSaved() {
     </div>
       </div>
       <div class="issue-detail-body">
+        <IssueWatch :project-id="issue.projectId" :issue-id="issue.id" />
         <section class="issue-detail-description" :aria-label="t('任務描述')"><h2>{{ t('描述') }}</h2><MarkdownContent v-if="issue.description" :source="issue.description" :project-id="project.id" /><p v-else class="quiet-message">{{ t('尚未填寫描述') }}</p></section>
         <section class="issue-detail-activity" :aria-label="t('任務活動')">
           <div class="discussion-tabs" role="tablist" :aria-label="t('任務紀錄')" @keydown="onTabKeydown">
@@ -161,7 +163,7 @@ function timeSaved() {
           </div>
           <form v-if="canWrite" v-show="tab === 'comments'" class="comment-form" @submit.prevent="sendComment">
             <div v-if="error" class="error-box" role="alert">{{ t(error) }}<button v-if="conflict" class="text-button" type="button" :disabled="saving || busy" @click="emit('reload')">{{ t('更新任務資料（保留留言）') }}</button></div>
-            <MarkdownEditor ref="commentEditor" :key="commentEditorKey" allow-attachments allow-files :existing-attachments="issue.activityCounts?.attachments || 0" :file-note="t('送出後附到任務')" :project-id="issue.projectId" v-model="comment" :label="t('新增留言')" :rows="3" :maxlength="2000" :placeholder="t('輸入留言…')" :disabled="saving || busy" />
+            <MarkdownEditor :issue-id="issue.id" ref="commentEditor" :key="commentEditorKey" allow-attachments allow-files :existing-attachments="issue.activityCounts?.attachments || 0" :file-note="t('送出後附到任務')" :project-id="issue.projectId" v-model="comment" :label="t('新增留言')" :rows="3" :maxlength="2000" :placeholder="t('輸入留言…')" :disabled="saving || busy" />
             <button class="button secondary" :disabled="saving || busy || commentEditor?.attachmentBlocked || !(commentDirty || commentEditor?.filesPending)">{{ saving ? t('送出中…') : t('送出留言') }}</button>
           </form>
         </section>

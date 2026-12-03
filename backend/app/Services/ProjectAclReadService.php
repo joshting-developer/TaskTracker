@@ -2,12 +2,12 @@
 
 namespace App\Services;
 
-use App\Data\WorkspaceContext;
 use App\Authorization\ProjectAccess;
 use App\Authorization\WorkspacePermissions;
 use App\Data\PageQueryData;
 use App\Data\ProjectAclHistoryData;
 use App\Data\ProjectMemberSummaryData;
+use App\Data\WorkspaceContext;
 use App\Models\WorkspaceMember;
 use App\Repositories\ProjectAclReadRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -32,7 +32,7 @@ class ProjectAclReadService
      */
     public function metadata(WorkspaceContext $context, string $projectId): array
     {
-        $access = $this->projects->authorized($context, $projectId, 'project.members.manage');
+        $access = $this->projects->authorized($context, $projectId, 'project.members.manage', true);
 
         return ['projectId' => $projectId, 'revision' => $this->acl->revision($access->project),
             'roles' => array_values(array_filter(ProjectAccess::roles(), fn ($role) => ! array_diff($role['permissions'], $access->permissions)))];
@@ -48,7 +48,7 @@ class ProjectAclReadService
      */
     public function index(WorkspaceContext $context, string $projectId, PageQueryData $filters): LengthAwarePaginator
     {
-        $access = $this->projects->authorized($context, $projectId, 'project.members.manage');
+        $access = $this->projects->authorized($context, $projectId, 'project.members.manage', true);
         $activeRoles = array_values(array_filter(['owner', 'manager', 'admin', 'user', 'member', 'maintainer', 'developer'], fn ($role) => in_array('workspace.read', WorkspacePermissions::resolve($role), true)));
         $workspaceRoles = array_values(array_filter(['owner', 'manager', 'admin', 'user', 'member', 'maintainer', 'developer'], fn ($role) => in_array('project.readAny', WorkspacePermissions::resolve($role), true)));
         $projectRoles = array_column(array_filter(ProjectAccess::roles(), fn ($role) => in_array('project.read', $role['permissions'], true)), 'id');
@@ -73,7 +73,7 @@ class ProjectAclReadService
      */
     public function candidates(WorkspaceContext $context, string $projectId, PageQueryData $filters): LengthAwarePaginator
     {
-        $project = $this->projects->require($context, $projectId, 'project.members.manage');
+        $project = $this->projects->require($context, $projectId, 'project.members.manage', true);
 
         return $this->acl->candidates($project, $filters);
     }
@@ -88,7 +88,7 @@ class ProjectAclReadService
      */
     public function history(WorkspaceContext $context, string $projectId, PageQueryData $filters): LengthAwarePaginator
     {
-        $project = $this->projects->require($context, $projectId, 'project.members.manage');
+        $project = $this->projects->require($context, $projectId, 'project.members.manage', true);
 
         $page = $this->acl->history($project, $filters);
         $userIds = array_values(array_unique(array_filter(array_map(fn ($event) => $event->event_data['userId'] ?? null, $page->items()))));

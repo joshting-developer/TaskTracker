@@ -22,6 +22,7 @@ class MyNotificationResource extends JsonResource
 
         return ['id' => $notice->public_id, 'kind' => $notice->kind ?? 'general', 'subject' => $notice->subject,
             'projectId' => $notice->getRelation('project')->public_id, 'issueId' => $issue->public_id, 'identifier' => $issue->identifier,
+            'reason' => $notice->reason, 'readAt' => DatabaseTimes::public($notice->read_at),
             'createdAt' => DatabaseTimes::public($notice->created_at)];
     }
 }

@@ -14,3 +14,16 @@ export function boardCount(board, issues) {
 export function boardClosedCount(board, issues) {
   return includedIssues(board, issues).filter(issue => issue.state === 'closed').length;
 }
+
+/** 負責人分組只排列既有顯示集合, 不改卡片欄位或輸入順序。 */
+export function assigneeLanes(issues, members, wip, unassigned) {
+  const names = new Map(members.map(member => [member.id, member.name]));
+  const groups = new Map();
+  const ensure = (id, name) => { if (!groups.has(id)) groups.set(id, { id: `assignee:${id}`, memberId: id, label: name || names.get(id) || unassigned, issues: [], wip: 0 }); return groups.get(id); };
+  ensure('', unassigned);
+  for (const issue of issues) ensure(issue.assignee || '', issue.assignee ? issue.assigneeName || names.get(issue.assignee) : unassigned).issues.push(issue);
+  for (const row of wip) ensure(row.memberId, row.memberId ? row.memberName || names.get(row.memberId) : unassigned).wip = row.count;
+  return [...groups.values()].sort((a, b) => !a.memberId ? 1 : !b.memberId ? -1 : a.label.localeCompare(b.label) || a.memberId.localeCompare(b.memberId));
+}
+/** 拖曳負責人泳道不等同改派；相同組只沿用原狀態移動。 */
+export function sameAssigneeLane(issue, memberId) { return (issue.assignee || '') === memberId; }

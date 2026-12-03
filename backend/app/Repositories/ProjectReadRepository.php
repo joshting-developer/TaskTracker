@@ -51,7 +51,7 @@ class ProjectReadRepository
         }
 
         return Project::whereHas('workspace', fn ($q) => $q->where('public_id', $workspaceId))
-            ->whereIn('public_id', $ids)->limit(count($ids))->get(['id', 'workspace_id', 'public_id']);
+            ->whereIn('public_id', $ids)->limit(count($ids))->get(['id', 'workspace_id', 'public_id', 'archived_at', 'revision']);
     }
 
     /**
@@ -92,7 +92,7 @@ class ProjectReadRepository
                 $term = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($filters->search)).'%';
                 $q->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$term])->orWhereRaw("LOWER(code) LIKE ? ESCAPE '!'", [$term]);
             }))->orderByDesc('updated_at')->orderByDesc('created_at')->orderBy('public_id')
-            ->paginate($filters->perPage, ['id', 'workspace_id', 'public_id', 'name', 'code', 'description', 'color', 'lead_id', 'revision', 'created_at', 'updated_at'], 'page', $filters->page);
+            ->paginate($filters->perPage, ['id', 'workspace_id', 'public_id', 'name', 'code', 'description', 'color', 'archived_at', 'lead_id', 'revision', 'created_at', 'updated_at'], 'page', $filters->page);
     }
 
     /**
@@ -130,7 +130,7 @@ class ProjectReadRepository
     {
         return Project::whereHas('workspace', fn ($q) => $q->where('public_id', $workspaceId))
             ->where('public_id', $id)->with(['lead:id,user_id', 'lead.user:id,name', 'statuses:id,project_id,code,label,color,position'])
-            ->first(['id', 'workspace_id', 'public_id', 'name', 'code', 'description', 'color', 'lead_id', 'revision', 'created_at', 'updated_at']);
+            ->first(['id', 'workspace_id', 'public_id', 'name', 'code', 'description', 'color', 'archived_at', 'lead_id', 'revision', 'created_at', 'updated_at']);
     }
 
     /**

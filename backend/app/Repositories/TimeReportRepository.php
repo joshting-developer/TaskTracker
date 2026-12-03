@@ -16,6 +16,29 @@ class TimeReportRepository
     private const PER_PAGE = 20;
 
     /**
+     * 依報表篩選載入有界且有效的工時明細。
+     *
+     * @param  string  $workspaceId  workspaceId
+     * @param  Builder  $projects  專案授權服務
+     * @param  TimeReportData  $filters  filters
+     * @return array
+     */
+    public function exportRows(string $workspaceId, Builder $projects, TimeReportData $filters): array
+    {
+        $rows = $this->query($workspaceId, $projects, $filters)
+            ->join('users', 'users.id', '=', 'workspace_members.user_id')
+            ->orderBy('time_entries.work_date')->orderBy('time_entries.public_id')
+            ->limit(10001)->get(['time_entries.work_date', 'users.name as member_name',
+                'projects.name as project_name', 'issues.identifier', 'issues.title',
+                'time_entries.minutes', 'time_entries.note']);
+        if ($rows->count() > 10000) {
+            DomainError::fail('INVALID_INPUT', 'CSV最多10000筆, 請縮小範圍');
+        }
+
+        return $rows->all();
+    }
+
+    /**
      * 在SQL限定可分析的專案, 角色清單由Service依有效permission映射
      *
      * @param  string  $workspaceId  可信工作區公開ID

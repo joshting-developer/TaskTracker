@@ -29,7 +29,7 @@ class ProjectMembers
      */
     public function listing(string $projectId): array
     {
-        $this->access->require($projectId, 'project.members.manage');
+        $this->access->require($projectId, 'project.members.manage', true);
         $acl = $this->store->get('projectAcls', $projectId) ?? [
             'revision' => 0,
             'history' => [],

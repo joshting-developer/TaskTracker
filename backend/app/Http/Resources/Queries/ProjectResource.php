@@ -19,7 +19,7 @@ class ProjectResource extends JsonResource
     {
         $p = $this->resource;
         $data = ['id' => $p->public_id, 'name' => $p->name, 'code' => $p->code,
-            'description' => $p->description, 'color' => $p->color,
+            'archivedAt' => DatabaseTimes::public($p->archived_at), 'description' => $p->description, 'color' => $p->color,
             'leadId' => $p->getRelation('lead')?->user_id ?? '',
             'leadName' => $p->getRelation('lead')?->getRelation('user')?->name ?? '', 'revision' => (int) $p->revision,
             'createdAt' => DatabaseTimes::public($p->created_at), 'updatedAt' => DatabaseTimes::public($p->updated_at)];

@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Data\WorkspaceContext;
 use App\Data\PageQueryData;
+use App\Data\WorkspaceContext;
 use App\Domain\DomainError;
 use App\Models\IssueNotification;
 use App\Repositories\ProjectNotificationReadRepository;
@@ -52,18 +52,18 @@ class ProjectNotificationReadService
     }
 
     /**
-     * TT-315：公開API「我的通知」；只回寄給本人的任務通知, 依位置遞增續讀。
-     * 收件人現在已經不能讀該專案的通知會跳過, 但位置照樣往前, 下次不會重讀。
+     * 列出目前成員有權讀取的通知。
      *
-     * @param  WorkspaceContext  $context  Token重驗後的身分與有效權限
-     * @param  int|null  $after  上次回傳的nextAfter
-     * @param  int  $limit  每次最多掃幾筆（1–100）
-     * @return array{items: array<int, IssueNotification>, nextAfter: string|null, hasMore: bool} 通知摘要與下次位置
+     * @param  WorkspaceContext  $context  可信工作空間身分
+     * @param  ?int  $after  after
+     * @param  int  $limit  limit
+     * @param  bool  $unread  僅列未讀
+     * @return array
      */
-    public function mine(WorkspaceContext $context, ?int $after, int $limit): array
+    public function mine(WorkspaceContext $context, ?int $after, int $limit, bool $unread = false): array
     {
         $member = $this->notifications->activeMember($context->workspaceId, $context->userId);
-        $rows = $member === null ? collect() : $this->notifications->forRecipient($member, $after, $limit + 1);
+        $rows = $member === null ? collect() : $this->notifications->forRecipient($member, $after, $limit + 1, $unread);
         $more = $rows->count() > $limit;
         $rows = $rows->take($limit);
         $permissions = $this->projects->permissionsFor($context, $rows->map(fn ($row) => $row->getRelation('project')->public_id)->unique()->values()->all());

@@ -14,8 +14,20 @@ use Illuminate\Support\Facades\Schema;
 /** 將既有API DTO映射到真正欄位與外鍵，業務資料不再寫入records payload。 */
 class RelationalRecords
 {
+    /**
+     * 檢查同租戶專案仍有效的里程碑參照。
+     *
+     * @param  string  $project  已授權專案
+     * @param  string  $id  里程碑公開識別碼
+     * @return bool
+     */
+    public function milestoneExists(string $project, string $id): bool
+    {
+        return DB::table('milestones as m')->join('projects as p', 'p.id', '=', 'm.project_id')->where('m.workspace_id', $this->workspaceId())->where('p.public_id', $project)->where('m.public_id', $id)->whereNull('m.deleted_at')->exists();
+    }
+
     /** 晚於關聯表建立才新增的欄位；早期migration內的舊資料匯入發生時表上可能還沒有。 */
-    public const LATER_COLUMNS = ['workspaces' => ['timezone'], 'issues' => ['created_by_id', 'start_date', 'end_date'], 'notifications' => ['kind'], 'boards' => ['description']];
+    public const LATER_COLUMNS = ['workspaces' => ['timezone'], 'projects' => ['archived_at'], 'issues' => ['created_by_id', 'start_date', 'end_date', 'milestone_public_id'], 'notifications' => ['kind'], 'boards' => ['description']];
 
     /** 舊資料匯入期間, 資料表上還不存在而要跳過的欄位（RelationalDataMigration::import設定, 平常為空）。 */
     public static array $skipColumns = [];
@@ -252,6 +264,9 @@ class RelationalRecords
         $workspaceId = $this->workspaceId();
         $row = DB::table('issues')->where('workspace_id', $workspaceId)->where('public_id', $issueId)->first(['id', 'project_id'])
             ?? throw new \RuntimeException('任務不存在');
+        DB::table('issue_mail_deliveries')->where('workspace_id', $workspaceId)->whereIn('issue_notification_id',
+            DB::table('issue_notifications')->where('workspace_id', $workspaceId)->where('issue_id', $row->id)->select('id'))->delete();
+        DB::table('issue_watchers')->where('workspace_id', $workspaceId)->where('issue_id', $row->id)->delete();
         DB::table('issue_notifications')->where('workspace_id', $workspaceId)->where('issue_id', $row->id)->delete();
         DB::table('todos')->where('workspace_id', $workspaceId)->where('converted_issue_id', $row->id)->update(['converted_issue_id' => null]);
         DB::table('audit_events')->where('workspace_id', $workspaceId)->where('entity_type', 'issues')->where('entity_id', $row->id)->delete();
@@ -452,7 +467,7 @@ class RelationalRecords
                 continue;
             } elseif ($type === 'time') {
                 $value[$field] = DatabaseTimes::public($raw);
-            } elseif ($type === 'date' && $raw === null) {
+            } elseif (in_array($type, ['date', 'publicUuid'], true) && $raw === null) {
                 $value[$field] = '';
             } else {
                 $value[$field] = $type === 'int' ? (int) $raw : $raw;
@@ -465,8 +480,8 @@ class RelationalRecords
         $value += $row->legacy_attributes ?? [];
         // JSON object順序不是契約；固定常用DTO順序方便人工比較與舊測試。
         $order = match ($kind) {
-            'projects' => ['id', 'name', 'code', 'leadId', 'description', 'color', 'nextNumber', 'revision', 'statuses', 'settingsHistory', 'createdAt', 'updatedAt', 'detailsHistory'],
-            'issues' => ['id', 'projectId', 'identifier', 'title', 'description', 'state', 'priority', 'type', 'assignee', 'startDate', 'endDate', 'dueDate', 'epicId', 'estimateMinutes', 'parentIssueId', 'relatedIssueIds', 'revision', 'createdAt', 'updatedAt', 'comments', 'history'],
+            'projects' => ['id', 'name', 'code', 'leadId', 'description', 'color', 'archivedAt', 'nextNumber', 'revision', 'statuses', 'settingsHistory', 'createdAt', 'updatedAt', 'detailsHistory'],
+            'issues' => ['id', 'projectId', 'identifier', 'title', 'description', 'state', 'priority', 'type', 'assignee', 'startDate', 'endDate', 'dueDate', 'epicId', 'estimateMinutes', 'milestoneId', 'parentIssueId', 'relatedIssueIds', 'revision', 'createdAt', 'updatedAt', 'comments', 'history'],
             'timeEntries' => ['id', 'issueId', 'projectId', 'userId', 'createdAt', 'history', 'workDate', 'minutes', 'note', 'revision', 'updatedAt', 'voidedAt'],
             'boards' => ['id', 'projectId', 'name', 'selectedIssueIds', 'isDefault', 'revision', 'createdBy', 'createdAt', 'updatedAt', 'archivedAt'],
             default => array_keys($value),
@@ -532,7 +547,7 @@ class RelationalRecords
                         // 全球邀請的Workspace外鍵已由受信任ID設定。
                         continue;
                     } else {
-                        $attributes[$column] = $raw === '' && in_array($type, ['time', 'date'], true) ? null : $raw;
+                        $attributes[$column] = $raw === '' && in_array($type, ['time', 'date', 'publicUuid'], true) ? null : $raw;
                     }
                 }
                 if ($kind === 'issues' && ! $this->query($kind)->where('public_id', $id)->exists()) {

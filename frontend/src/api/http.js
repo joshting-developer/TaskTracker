@@ -72,7 +72,7 @@ export async function requestJson(path, { method = 'GET', input, scoped = true, 
       const mime = response.headers.get('Content-Type')?.split(';')[0];
       const length = Number(response.headers.get('Content-Length'));
       const label = binary === 'attachment' ? t('附件') : t('圖片'), errorCode = binary === 'attachment' ? 'INVALID_ATTACHMENT' : 'INVALID_IMAGE';
-      const allowed = binary === 'attachment' ? ['image/png', 'image/jpeg', 'image/webp', 'application/pdf', 'application/zip'] : ['image/png', 'image/jpeg', 'image/webp'];
+      const allowed = binary === 'csv' ? ['text/csv'] : binary === 'attachment' ? ['image/png', 'image/jpeg', 'image/webp', 'application/pdf', 'application/zip'] : ['image/png', 'image/jpeg', 'image/webp'];
       if (!allowed.includes(mime) || !length || length > 10 * 1024 * 1024) throw failure(errorCode, t('{0}格式或大小不正確', [label]));
       const blob = await response.blob();
       if (scoped && captured !== generation) throw failure('STALE_RESPONSE', t('工作空間已切換'));

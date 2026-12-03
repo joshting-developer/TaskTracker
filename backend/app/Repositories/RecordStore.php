@@ -17,6 +17,18 @@ class RecordStore
 
     private LegacyRecordStore $archive;
 
+    /**
+     * 以目前工作空間限制里程碑參照有效性。
+     *
+     * @param  string  $project  已授權專案
+     * @param  string  $id  里程碑公開識別碼
+     * @return bool
+     */
+    public function milestoneExists(string $project, string $id): bool
+    {
+        return $this->usesRelational('issues') && $this->records->milestoneExists($project, $id);
+    }
+
     /** 選擇伺服器限定的Workspace，歷史migration可明確指定舊格式。
      * @param  ?string  $workspaceId  工作空間公開ID
      * @param  bool  $legacy  是否為歷史遷移／匯入階段
@@ -271,7 +283,7 @@ class RecordStore
         if ($id === null) {
             return;
         }
-        foreach (['audit_events', 'todo_notifications', 'todos', 'issue_notifications', 'time_entries', 'board_issues', 'boards', 'issue_relations'] as $table) {
+        foreach (['issue_mail_deliveries', 'project_notification_settings', 'workspace_mail_settings', 'audit_events', 'todo_notifications', 'todos', 'issue_watchers', 'issue_notifications', 'time_entries', 'board_issues', 'boards', 'issue_relations'] as $table) {
             DB::table($table)->where('workspace_id', $id)->delete();
         }
         // 留言跟隨任務cascade；父子與Epic先刪除葉節點，避免繞過外鍵。

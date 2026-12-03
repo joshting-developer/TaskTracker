@@ -5,6 +5,7 @@ import { api } from '../api/index.js';
 import { useLeaveGuard } from '../ui/leaveGuard.js';
 import { usePagedLookup } from '../composables/usePagedLookup.js';
 import { onTabKeydown } from '../ui/tabs.js';
+import NotificationSettings from './NotificationSettings.vue';
 import WorkspaceInvitationManager from './WorkspaceInvitationManager.vue';
 const props = defineProps({ meta: Object, activeTab: { type: String, default: 'general' } });
 const emit = defineEmits(['navigate', 'saved', 'access']);
@@ -135,6 +136,7 @@ defineExpose({ refresh: () => load(true) });
 
       <WorkspaceInvitationManager v-if="data && tab === 'members' && permissions.includes('workspace.invite')" ref="invitationManager" :workspace-id="context" :disabled="busy || loading" @access="handleFailure" />
     </section>
+    <NotificationSettings v-if="permissions.includes('workspace.mail.manage')" :key="context" :workspace-id="context" />
   </section>
 </template>
 <style scoped>

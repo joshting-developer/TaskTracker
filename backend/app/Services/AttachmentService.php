@@ -74,7 +74,7 @@ class AttachmentService
      */
     public function limits(WorkspaceContext $context, string $projectId): array
     {
-        $this->projects->require($context, $projectId, 'issue.write');
+        $this->projects->require($context, $projectId, 'issue.write', true);
 
         return ['maxBytes' => config('attachments.max_bytes'), 'maxPixels' => config('attachments.max_pixels'), 'perIssue' => config('attachments.per_issue'), 'pendingHours' => config('attachments.pending_hours'), 'mimeTypes' => ['image/png', 'image/jpeg', 'image/webp'], 'general' => ['mimeTypes' => ['application/pdf', 'application/zip'], 'maxBytes' => config('attachments.general_max_bytes'), 'perIssue' => config('attachments.general_per_issue'), 'workspaceBytes' => config('attachments.general_workspace_bytes'), 'scanPolicy' => 'download-only-structural']];
     }

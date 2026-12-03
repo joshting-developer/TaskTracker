@@ -2,6 +2,7 @@
 
 namespace App\Authorization;
 
+use App\Domain\ArchivedProjects;
 use App\Domain\DomainError;
 use App\Repositories\RecordStore;
 
@@ -179,9 +180,10 @@ class ProjectAccess
      *
      * @param  string  $projectId  所屬專案識別碼
      * @param  string  $permission  需要具備的permission ID
+     * @param  bool  $allowArchived  僅限唯讀管理查詢
      * @return array
      */
-    public function require(string $projectId, string $permission): array
+    public function require(string $projectId, string $permission, bool $allowArchived = false): array
     {
         $project = $this->store->get('projects', $projectId);
         if (! $project || ! $this->can($projectId, 'project.read')) {
@@ -190,6 +192,8 @@ class ProjectAccess
         if (! $this->can($projectId, $permission)) {
             DomainError::fail('FORBIDDEN', '沒有執行此操作的權限');
         }
+
+        ArchivedProjects::authorize($allowArchived ? null : ($project['archivedAt'] ?? null), $permission);
 
         return $project;
     }

@@ -8,6 +8,7 @@ use App\Data\AuthorizedProjectData;
 use App\Data\PageQueryData;
 use App\Data\ProjectPageData;
 use App\Data\WorkspaceContext;
+use App\Domain\ArchivedProjects;
 use App\Domain\DomainError;
 use App\Factories\RecordStoreFactory;
 use App\Models\Project;
@@ -85,7 +86,7 @@ class ProjectReadService
     public function leadOptions(WorkspaceContext $context, PageQueryData $filters, ?string $projectId): LengthAwarePaginator
     {
         if ($projectId !== null) {
-            $project = $this->require($context, $projectId, 'project.update');
+            $project = $this->require($context, $projectId, 'project.update', true);
 
             return $this->members->page($project, $filters)->through(fn ($member) => (object) ['id' => $member->user_id, 'name' => $member->getRelation('user')->name]);
         }
@@ -134,11 +135,12 @@ class ProjectReadService
      * @param  WorkspaceContext  $context  交易內重驗的身分、工作區與有效權限
      * @param  string  $id  Project公開ID
      * @param  string  $permission  必要權限，預設project.read
+     * @param  bool  $allowArchived  僅限唯讀管理查詢保留原權限
      * @return Project 已授權Project
      */
-    public function require(WorkspaceContext $context, string $id, string $permission = 'project.read'): Project
+    public function require(WorkspaceContext $context, string $id, string $permission = 'project.read', bool $allowArchived = false): Project
     {
-        return $this->authorized($context, $id, $permission)->project;
+        return $this->authorized($context, $id, $permission, $allowArchived)->project;
     }
 
     /**
@@ -147,15 +149,20 @@ class ProjectReadService
      * @param  WorkspaceContext  $context  交易內重驗的身分、工作區與有效權限
      * @param  string  $id  Project公開ID
      * @param  string  $permission  必要permission
+     * @param  bool  $allowArchived  僅限唯讀管理查詢保留原權限
      * @return AuthorizedProjectData 當次Project及有效權限
      *
      * @throws DomainError 無權或Project不存在
      */
-    public function authorized(WorkspaceContext $context, string $id, string $permission = 'project.read'): AuthorizedProjectData
+    public function authorized(WorkspaceContext $context, string $id, string $permission = 'project.read', bool $allowArchived = false): AuthorizedProjectData
     {
         [$access, $projects] = $this->visibility($context, [$id]);
         $this->authorize($access, $id, $permission);
         $project = $projects->firstWhere('public_id', $id) ?? DomainError::fail('NOT_FOUND', '找不到專案');
+
+        if (! $allowArchived) {
+            ArchivedProjects::authorize($project->archived_at, $permission);
+        }
 
         return new AuthorizedProjectData($project, $access->permissions($id));
     }
@@ -173,7 +180,7 @@ class ProjectReadService
         $this->authorize($access, $id, 'project.read');
 
         return ['project' => $this->projects->find($context->workspaceId, $id), 'capabilities' => [
-            'permissions' => $access->permissions($id), 'accessSource' => $access->source($id),
+            'canArchive' => in_array('workspace.update', $context->permissions, true), 'permissions' => $access->permissions($id), 'accessSource' => $access->source($id),
             // 成員選項改由獨立有界查詢提供，不在專案屬性附帶全員名單。
         ]];
     }
@@ -235,7 +242,7 @@ class ProjectReadService
      */
     public function statusUsage(WorkspaceContext $context, string $id): array
     {
-        $project = $this->require($context, $id, 'project.statuses.update');
+        $project = $this->require($context, $id, 'project.statuses.update', true);
 
         return ['usage' => $this->projects->statusUsage($project)];
     }

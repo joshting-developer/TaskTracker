@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { assigneeLanes, sameAssigneeLane } from '../src/domain/boards.js';
+const cards = [{ id: 'rank-2', assignee: 'a', assigneeName: 'A', state: 'inprogress', boardPosition: 20 }, { id: 'unassigned', assignee: '', state: 'open' }, { id: 'rank-3', assignee: 'a', assigneeName: 'A', state: 'closed', boardPosition: 30 }];
+const before = structuredClone(cards);
+const groups = assigneeLanes(cards, [], [{ memberId: 'a', memberName: 'A', count: 8 }, { memberId: 'filtered-out', memberName: 'Hidden', count: 2 }], '未指派');
+assert.deepEqual(groups.find(group => group.memberId === 'a').issues.map(card => card.id), ['rank-2', 'rank-3']);
+assert.equal(groups.find(group => group.memberId === 'a').wip, 8);
+assert.equal(groups.find(group => group.memberId === 'filtered-out').issues.length, 0);
+assert.equal(groups.at(-1).memberId, '');
+assert.deepEqual(cards, before);
+assert.equal(sameAssigneeLane(cards[0], 'a'), true);
+assert.equal(sameAssigneeLane(cards[0], ''), false);
+assert.equal(sameAssigneeLane(cards[1], ''), true);
+assert.equal(assigneeLanes([], [], [], '未指派').length, 1);
+console.log('PASS: 負責人／未指派分組、篩選空組、完整看板 WIP、既有排序及不改派邊界');

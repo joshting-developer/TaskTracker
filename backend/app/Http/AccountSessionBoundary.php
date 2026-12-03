@@ -132,7 +132,7 @@ class AccountSessionBoundary
      */
     private function features(): array
     {
-        return ['notificationPreview' => in_array(config('app.env'), ['local', 'testing'], true)];
+        return ['notificationPreview' => true];
     }
 
     /**

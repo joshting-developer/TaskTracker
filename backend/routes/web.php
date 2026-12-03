@@ -5,15 +5,20 @@ use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\ApiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BoardController;
+use App\Http\Controllers\BoardDisplayController;
 use App\Http\Controllers\BoardPositionController;
 use App\Http\Controllers\DashboardPreferenceController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\IssueController;
+use App\Http\Controllers\IssueTemplatesController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMemberController;
+use App\Http\Controllers\ProjectMilestonesController;
 use App\Http\Controllers\Queries\BoardsController;
+use App\Http\Controllers\Queries\InboxController;
 use App\Http\Controllers\Queries\IssuesController;
+use App\Http\Controllers\Queries\NotificationSettingsController;
 use App\Http\Controllers\Queries\OperationLogsController;
 use App\Http\Controllers\Queries\PersonalDashboardController;
 use App\Http\Controllers\Queries\ProjectMembersController;
@@ -118,6 +123,20 @@ Route::post('/api/rpc/verifySmtp', [SmtpController::class, 'verify'])->name('rpc
 Route::prefix('/api/v1')->group(function () {
     require __DIR__.'/attachments.php';
 
+    Route::get('/projects/{project}/mention-candidates', [InboxController::class, 'candidates'])->name('v1.projects.mention-candidates');
+    Route::get('/workspace/mail-settings', [NotificationSettingsController::class, 'mail'])->name('v1.workspace.mail-settings');
+    Route::put('/workspace/mail-settings', [NotificationSettingsController::class, 'save'])->name('v1.workspace.mail-settings.update');
+    Route::post('/workspace/mail-settings/test', [NotificationSettingsController::class, 'test'])->name('v1.workspace.mail-settings.test');
+    Route::get('/projects/{project}/notification-settings', [NotificationSettingsController::class, 'project'])->name('v1.projects.notification-settings');
+    Route::put('/projects/{project}/notification-settings', [NotificationSettingsController::class, 'saveProject'])->name('v1.projects.notification-settings.update');
+    Route::get('/inbox', [InboxController::class, 'index'])->name('v1.inbox');
+    Route::get('/inbox/unread', [InboxController::class, 'unread'])->name('v1.inbox.unread');
+    Route::post('/inbox/read', [InboxController::class, 'read'])->name('v1.inbox.read');
+    Route::post('/inbox/read-all', [InboxController::class, 'read'])->name('v1.inbox.read-all');
+    Route::get('/projects/{project}/issues/{issue}/watch', [InboxController::class, 'watch'])->name('v1.projects.issues.watch');
+    Route::put('/projects/{project}/issues/{issue}/watch', [InboxController::class, 'setWatch'])->name('v1.projects.issues.watch.update');
+    Route::get('/projects/{project}/issues/{issue}/mention-candidates', [InboxController::class, 'candidates'])->name('v1.projects.issues.mention-candidates');
+    Route::get('/time-report/export', [TimeReportsController::class, 'export'])->name('v1.time-report.export');
     Route::get('/time-report', [TimeReportsController::class, 'index'])->name('v1.time-report');
     Route::get('/time-report/details', [TimeReportsController::class, 'details'])->name('v1.time-report.details');
     Route::get('/time-report/options/{kind}', [TimeReportsController::class, 'options'])->whereIn('kind', ['projects', 'members'])->name('v1.time-report.options');
@@ -205,3 +224,29 @@ Route::prefix('/api/v1/projects/{project}')->middleware(RecordHttpOperation::cla
     Route::delete('/tags/{tag}', [$tags, 'write'])->defaults('tagAction', 'delete')->name('v1.tags.delete')->block(10, 10);
     Route::patch('/issues/{issue}/tags', [$tags, 'write'])->defaults('tagAction', 'apply')->name('v1.tags.apply')->block(10, 10);
 });
+
+// 範本沿用 Session、CSRF 與工作空間交易邊界。
+Route::prefix('/api/v1/projects/{project}/templates')->middleware(RecordHttpOperation::class)->group(function () {
+    $controller = IssueTemplatesController::class;
+    Route::get('/', [$controller, 'index'])->name('v1.templates.index');
+    Route::get('/{template}', [$controller, 'show'])->name('v1.templates.show');
+    Route::post('/', [$controller, 'write'])->defaults('templateAction', 'create')->name('v1.templates.create')->block(10, 10);
+    Route::put('/{template}', [$controller, 'write'])->defaults('templateAction', 'update')->name('v1.templates.update')->block(10, 10);
+    Route::delete('/{template}', [$controller, 'write'])->defaults('templateAction', 'delete')->name('v1.templates.delete')->block(10, 10);
+    Route::post('/{template}/issues', [$controller, 'write'])->defaults('templateAction', 'apply')->name('v1.templates.apply')->block(10, 10);
+});
+
+// 里程碑及專案封存沿用 Session、CSRF 與受控寫入邊界。
+Route::prefix('/api/v1/projects/{project}')->middleware(RecordHttpOperation::class)->group(function () {
+    $c = ProjectMilestonesController::class;
+    Route::get('/milestones', [$c, 'index'])->name('v1.milestones.index');
+    Route::post('/milestones', [$c, 'write'])->defaults('milestoneAction', 'create')->name('v1.milestones.create')->block(10, 10);
+    Route::put('/milestones/{milestone}', [$c, 'write'])->defaults('milestoneAction', 'update')->name('v1.milestones.update')->block(10, 10);
+    Route::delete('/milestones/{milestone}', [$c, 'write'])->defaults('milestoneAction', 'delete')->name('v1.milestones.delete')->block(10, 10);
+    Route::post('/archive', [$c, 'write'])->defaults('milestoneAction', 'archive')->name('v1.projects.archive')->block(10, 10);
+    Route::post('/restore', [$c, 'write'])->defaults('milestoneAction', 'restore')->name('v1.projects.restore')->block(10, 10);
+});
+
+// 顯示設定使用獨立版本, 不變更看板收錄。
+Route::get('/api/v1/projects/{project}/boards/{board}/display-settings', [BoardDisplayController::class, 'show'])->middleware(RecordHttpOperation::class)->name('v1.board-display.show')->block(10, 10);
+Route::put('/api/v1/projects/{project}/boards/{board}/display-settings', [BoardDisplayController::class, 'save'])->middleware(RecordHttpOperation::class)->name('v1.board-display.save')->block(10, 10);

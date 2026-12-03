@@ -126,7 +126,9 @@ class BoardReadRepository
             $time = (array) $entries->selectRaw('COUNT(*) AS total, COALESCE(SUM(t.revision),0) AS revisions')->first();
         }
 
-        return ['project' => (int) $projectRow->revision, 'issues' => (int) $issues->total, 'issueRevisions' => (int) $issues->revisions,
+        $display = $scope(DB::table('board_display_settings'))->selectRaw('COUNT(*) AS total, COALESCE(SUM(revision),0) AS revisions')->first();
+
+        return ['displayTotal' => (int) $display->total, 'displayRevision' => (int) $display->revisions, 'project' => (int) $projectRow->revision, 'issues' => (int) $issues->total, 'issueRevisions' => (int) $issues->revisions,
             'people' => (int) $people->total, 'peopleRevisions' => (int) $people->revisions, 'time' => (int) $time['total'], 'timeRevisions' => (int) $time['revisions']];
     }
 }

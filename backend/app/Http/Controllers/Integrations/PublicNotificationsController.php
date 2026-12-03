@@ -36,12 +36,12 @@ class PublicNotificationsController extends Controller
         $limit = filter_var($request->query('limit', 50), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100]]);
         $after = $request->query('after');
         $after = $after === null ? null : filter_var($after, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($limit === false || $after === false) {
+        if ($limit === false || $after === false || ! in_array($request->query('unread', '0'), ['0', '1'], true)) {
             DomainError::fail('INVALID_INPUT', '請確認查詢範圍');
         }
 
-        return new ApiResponse($this->tokens->read($request, function (TokenContext $token) use ($after, $limit) {
-            $result = $this->notifications->mine($token->workspace, $after, $limit);
+        return new ApiResponse($this->tokens->read($request, function (TokenContext $token) use ($after, $limit, $request) {
+            $result = $this->notifications->mine($token->workspace, $after, $limit, $request->query('unread') === '1');
             $result['items'] = MyNotificationResource::collection($result['items'])->resolve();
 
             return $result;

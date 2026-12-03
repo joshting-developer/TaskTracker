@@ -50,6 +50,19 @@ async function load(useDraft = true) {
   } catch (failure) { if (current === generation) { error.value = failure.message;  } }
   finally { if (current === generation) loading.value = false; }
 }
+const exporting = shallowRef(false), exportError = shallowRef('');
+async function exportCsv() {
+  if (!report.value || exporting.value) return;
+  exporting.value = true; exportError.value = '';
+  try {
+    const { blob } = await api.timeReportExport(applied);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = 'time-report.csv'; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (failure) { exportError.value = failure.message; }
+  finally { exporting.value = false; }
+}
 async function drill(id, selectedProjectId = '') {
   if (!report.value || loading.value) return;
   if (props.mode === 'members') {
@@ -131,7 +144,8 @@ onBeforeUnmount(() => { generation++; });
       <div v-else-if="error" class="error-box" role="alert">{{ t(error) }}<button class="text-button" @click="load()">{{ t('重試') }}</button></div>
       <template v-else-if="report">
         <p v-if="pendingFilters" class="analysis-pending" role="status">{{ t('篩選已調整，請按「套用範圍」更新報表。') }}</p>
-        <div class="analysis-report-heading"><p class="analysis-period">{{ report.range.startDate }} — {{ report.range.endDate }}</p></div>
+        <p v-if="exportError" class="error-box" role="alert">{{ t(exportError) }}</p>
+        <div class="analysis-report-heading"><button class="button" :disabled="exporting || loading || pendingFilters" @click="exportCsv">{{ exporting ? t('匯出中…') : t('匯出 CSV') }}</button><p class="analysis-period">{{ report.range.startDate }} — {{ report.range.endDate }}</p></div>
         <dl class="analysis-totals"><div><dt>{{ t('實際投入') }}</dt><dd>{{ hours(total) }}</dd></div><div><dt>{{ t('工時紀錄') }}</dt><dd>{{ entryCount(report.summary.entryCount) }}</dd></div><div><dt>{{ t('填報天數') }}</dt><dd>{{ report.summary.activeDays }} <small>{{ t('天') }}</small></dd></div></dl>
         <p v-if="!report.summary.entryCount" class="analysis-empty" role="status">{{ t('尚無符合條件的工時紀錄') }}</p>
         <template v-else>

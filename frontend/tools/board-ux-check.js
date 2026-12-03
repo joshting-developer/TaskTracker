@@ -10,6 +10,8 @@ mkdirSync(artifacts, { recursive: true });
 const port = Number(process.env.E2E_FRONTEND_PORT || 5175);
 const base = `http://127.0.0.1:${port}`;
 let server, browser;
+async function waitDisplay(page) { await page.waitForFunction(() => { const select = document.querySelector('[aria-label="看板泳道"]'); return select && !select.disabled; }); }
+async function saveDisplay(page) { await Promise.all([page.waitForResponse(response => response.url().endsWith('/display-settings') && response.request().method() === 'PUT' && response.ok()), page.getByRole('button', { name: '儲存看板顯示設定', exact: true }).click()]); }
 async function call(page, operation, input = {}, group = 'rpc') {
   return page.evaluate(async ({ operation, input, group }) => {
     const { csrfToken } = await (await fetch('/api/csrf-cookie')).json();
@@ -63,7 +65,7 @@ try {
     await page.getByLabel('篩選 Epic', {exact: true}).selectOption(epic.id); assert.equal(await board.locator('.issue-card').count(), 1);
     await page.getByRole('button', { name: '清除全部篩選', exact: true }).click();
     await page.getByRole('button', { name: '任務篩選', exact: true }).click();
-    await page.getByLabel('看板泳道').selectOption('epic'); await page.reload(); await page.getByLabel('看板泳道').waitFor();
+    await waitDisplay(page); await page.getByLabel('看板泳道').selectOption('epic'); await saveDisplay(page); await page.reload(); await waitDisplay(page);
     assert.equal(await page.getByLabel('看板泳道').inputValue(), 'epic');
     const lane = page.getByRole('region', { name: '泳道 會員功能第一版', exact: true });
     assert.equal(await lane.locator(`[data-issue="${epic.identifier}"]`).count(), 1);
@@ -74,8 +76,21 @@ try {
       assert.ok(await board.locator('.board-scroll').evaluate(el => el.scrollHeight <= el.clientHeight + 1));
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.getByLabel('看板泳道').selectOption('none'); await page.reload(); assert.equal(await page.getByLabel('看板泳道').inputValue(), 'none');
-    await page.evaluate(key => localStorage.setItem(key, '{invalid'), key); await page.reload(); assert.equal(await page.getByLabel('看板泳道').inputValue(), 'type');
+    await page.getByLabel('看板泳道').selectOption('none'); await saveDisplay(page); await page.reload(); await waitDisplay(page); assert.equal(await page.getByLabel('看板泳道').inputValue(), 'none');
+    await page.evaluate(key => localStorage.setItem(key, '{invalid'), key); await page.reload(); await waitDisplay(page); assert.equal(await page.getByLabel('看板泳道').inputValue(), 'none', '本機偏好損壞不覆蓋伺服器分組');
+    await page.getByLabel('看板泳道').selectOption('assignee');
+    await page.getByLabel('每組 WIP 上限（0 關閉）').fill('1'); await saveDisplay(page);
+    const unassigned = page.getByRole('region', { name: '泳道 未指派', exact: true });
+    await unassigned.waitFor();
+    for (const width of [1440, 768, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      await page.screenshot({ path: `${artifacts}/assignee-${width}.png`, fullPage: true });
+    }
+    const toggle = unassigned.getByRole('button', { name: '收合或展開 未指派', exact: true });
+    await toggle.click(); assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    await toggle.click(); assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.getByLabel('看板泳道').selectOption('none'); await saveDisplay(page);
     await page.getByLabel('看板卡片密度').selectOption('comfortable');
     const detailed = await first.boundingBox(); await first.locator('.issue-context').waitFor();
     await page.getByLabel('看板卡片密度').selectOption('compact');

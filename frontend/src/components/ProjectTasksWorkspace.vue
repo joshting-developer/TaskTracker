@@ -24,6 +24,7 @@ const props = defineProps({ project: Object, mode: String, scope: { type: String
 const emit = defineEmits(['board', 'list', 'issue', 'close-issue', 'notify', 'access', 'project', 'board-missing', 'issue-missing']);
 const error = ref(''), filtersExpanded = ref(false);
 const boardEditor = shallowRef(null), editor = shallowRef(null), detail = shallowRef(null), members = shallowRef([]), candidates = shallowRef([]);
+const visualBoardTool = ref(null);
 const boardTool = ref(null), issueTool = ref(null), detailTool = ref(null);
 const canWrite = computed(() => props.project.permissions.includes('issue.write'));
 const canManage = computed(() => props.project.permissions.includes('board.manage'));
@@ -31,8 +32,8 @@ const canDelete = computed(() => props.project.permissions.includes('issue.delet
 const scopeKey = computed(() => `${props.workspaceId}:${props.project.id}:${props.mode}:${props.boardId}:${props.scope}:${props.detailPage ? props.issueId : 'browse'}`);
 const archiving = ref(false), archiveRequests = new Map(), boardAction = shallowRef(null), boardActionError = ref('');
 const deleting = ref(false), deleteRequests = new Map();
-const busy = computed(() => Boolean(archiving.value || deleting.value || issueTool.value?.saving || detailTool.value?.saving || boardTool.value?.saving));
-const dirty = computed(() => Boolean(issueTool.value?.dirty || detailTool.value?.dirty || boardTool.value?.dirty));
+const busy = computed(() => Boolean(visualBoardTool.value?.saving || archiving.value || deleting.value || issueTool.value?.saving || detailTool.value?.saving || boardTool.value?.saving));
+const dirty = computed(() => Boolean(visualBoardTool.value?.dirty || issueTool.value?.dirty || detailTool.value?.dirty || boardTool.value?.dirty));
 let detailRequest, optionRequest, detailGeneration = 0, optionGeneration = 0, alive = true;
 const rows = shallowRef([]);
 // 拖曳中或移動送出中暫停背景換列，避免輪詢／即時通知把卡片換回舊位置或中斷拖曳。
@@ -276,7 +277,7 @@ onBeforeUnmount(() => { alive = false; optionGeneration++; optionRequest?.abort(
         <div v-if="board.archivedAt" class="board-archived-note" role="status"><span>{{ t('這個看板已封存，只能查看；卡片本身沒有被封存，還是可以在任務列表裡編輯。') }}</span><button v-if="canManage" class="button secondary" :disabled="archiving" @click="askBoardAction(board, 'restore')">{{ t('還原看板') }}</button></div>
         <IssueFilters v-model:expanded="filtersExpanded" :lookup="lookup" :lookup-context="project.id" @option="rememberOption" v-model="filterInput" :states="filters.projectStates.value" :members="memberNames" :issues="contextRows" :active-filter-chips="filters.activeFilterChips.value" :filter-warnings="[]" manual-sort @remove="filters.removeFilter" @clear="filters.clearFilters" />
         <p v-if="loadingCards" role="status">{{ t('載入卡片中…') }}</p>
-        <ProjectBoard v-if="!loadingCards || rows.length" :project="project" :issues="contextRows" :visible-issues="filters.visibleIssues.value" :entries="[]" :members="memberNames" :user-id="userId" :today="today" :board-key="boardId" :sync-state="realtime" :can-write="canWrite && !board.archivedAt" :can-create="canWrite && !board.archivedAt && (board.isDefault || canManage)" :moving="moving || (reordering ? 'reorder' : '')" :manual="filterInput.sort === 'manual'" @open="(issue, full) => emit('issue', issue, full)" @drag="value => { dragging = value; }" @move="transition.moveIssue" @reorder="reorderCards" @create="defaults => prepareEditor(null, defaults)" />
+        <ProjectBoard ref="visualBoardTool" :refresh-key="board" v-if="!loadingCards || rows.length" :project="project" :issues="contextRows" :visible-issues="filters.visibleIssues.value" :entries="[]" :members="memberNames" :user-id="userId" :today="today" :board-key="boardId" :sync-state="realtime" :can-write="canWrite && !board.archivedAt" :can-create="canWrite && !board.archivedAt && (board.isDefault || canManage)" :moving="moving || (reordering ? 'reorder' : '')" :manual="filterInput.sort === 'manual'" @open="(issue, full) => emit('issue', issue, full)" @drag="value => { dragging = value; }" @move="transition.moveIssue" @reorder="reorderCards" @create="defaults => prepareEditor(null, defaults)" />
       </section>
     </template>
     <BoardLifecycleDialog v-if="boardAction" :board="boardAction.target" :action="boardAction.action" :busy="archiving" :error="boardActionError" @confirm="confirmBoardAction" @close="closeBoardAction" @reload="reloadBoardAction" />

@@ -1,13 +1,15 @@
 <script setup>
 import { t } from '../i18n/index.js';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { api } from '../api/index.js';
+import { assigneeLanes, sameAssigneeLane } from '../domain/boards.js';
 import Icon from './Icon.vue';
 import TagLabels from './TagLabels.vue';
 import IssueContext from './IssueContext.vue';
 import { buildIssueIndex } from '../domain/issueIndex.js';
 import { isClosed, PRIORITIES, statusesFor, TYPES } from '../domain/model.js';
 
-const props = defineProps({ syncState: { type: String, default: 'polling' }, project: Object, issues: Array, visibleIssues: Array, entries: Array, members: Array, userId: String, moving: String, today: String, boardKey: String, includedEpicIds: Array, canWrite: { type: Boolean, default: true }, canCreate: { type: Boolean, default: true }, manual: Boolean });
+const props = defineProps({ syncState: { type: String, default: 'polling' }, project: Object, issues: Array, visibleIssues: Array, entries: Array, members: Array, userId: String, moving: String, today: String, boardKey: String, includedEpicIds: Array, canWrite: { type: Boolean, default: true }, canCreate: { type: Boolean, default: true }, manual: Boolean, refreshKey: Object });
 const emit = defineEmits(['open', 'move', 'create', 'drag', 'reorder']);
 const group = ref('type');
 const density = ref('comfortable');
@@ -23,14 +25,47 @@ const preferenceKey = computed(() => `tasktracker-board:${props.userId}:${props.
 watch(preferenceKey, () => {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(preferenceKey.value) || '{}'); } catch {}
-  // 舊版會自動保存none, 不能視為使用者明選；新版才保留明選的不分組。
-  group.value = saved?.group === 'epic' ? 'epic' : saved?.version === 2 && saved?.group === 'none' ? 'none' : 'type';
+  // 分組以伺服器看板設定為準；僅保留本機密度與收合偏好。
   density.value = saved?.density === 'compact' ? 'compact' : 'comfortable';
   collapsed.value = Array.isArray(saved?.collapsed) ? saved.collapsed.filter(id => typeof id === 'string') : [];
 }, { immediate: true });
-watch([group, density, collapsed], () => {
-  try { localStorage.setItem(preferenceKey.value, JSON.stringify({ version: 2, group: group.value, density: density.value, collapsed: collapsed.value })); } catch {}
+watch([density, collapsed], () => {
+  try { localStorage.setItem(preferenceKey.value, JSON.stringify({ version: 3, density: density.value, collapsed: collapsed.value })); } catch {}
 });
+const displayRevision = ref(0), wipLimit = ref(0), wipCounts = ref([]), displayLoaded = ref(false), displaySaving = ref(false), displayError = ref(''), displayBaseline = ref('');
+let displayRequest, displayGeneration = 0, displayTimer, pendingDisplay;
+const displaySignature = () => JSON.stringify([group.value, wipLimit.value]);
+const displayDirty = computed(() => displayLoaded.value && displaySignature() !== displayBaseline.value);
+const canManageDisplay = computed(() => props.project.permissions?.includes('board.manage') && !props.project.archivedAt);
+defineExpose({ dirty: displayDirty, saving: displaySaving });
+async function loadDisplay(reset = false) {
+  const current = ++displayGeneration;
+  displayRequest?.abort(); displayRequest = new AbortController();
+  if (reset) { displayLoaded.value = false; group.value = 'type'; wipLimit.value = 0; wipCounts.value = []; pendingDisplay = null; }
+  displayError.value = '';
+  try {
+    const value = await api.boardDisplay(props.project.id, props.boardKey || 'default', { signal: displayRequest.signal });
+    if (current !== displayGeneration) return;
+    if (!displayDirty.value) { group.value = value.group; wipLimit.value = value.wipLimit; displayRevision.value = value.revision; displayBaseline.value = displaySignature(); }
+    wipCounts.value = value.wip; displayLoaded.value = true;
+  } catch (failure) { if (current === displayGeneration && !['ABORTED', 'STALE_RESPONSE'].includes(failure.code)) displayError.value = failure.message; }
+}
+watch(() => [props.project.id, props.boardKey], () => loadDisplay(true), { immediate: true });
+watch(() => props.refreshKey, () => { clearTimeout(displayTimer); displayTimer = setTimeout(() => loadDisplay(), 150); });
+async function saveDisplay() {
+  if (!canManageDisplay.value || displaySaving.value || !displayLoaded.value || !displayDirty.value) return;
+  const project = props.project.id, board = props.boardKey || 'default';
+  const input = { group: group.value, wipLimit: wipLimit.value, expectedRevision: displayRevision.value };
+  const signature = JSON.stringify(input);
+  if (pendingDisplay?.signature !== signature) pendingDisplay = { signature, requestId: crypto.randomUUID() };
+  displaySaving.value = true; displayError.value = '';
+  try {
+    const result = await api.saveBoardDisplay(project, board, { ...input, requestId: pendingDisplay.requestId });
+    if (project !== props.project.id || board !== (props.boardKey || 'default')) return;
+    displayRevision.value = result.revision; displayBaseline.value = displaySignature(); pendingDisplay = null;
+  } catch (failure) { displayError.value = failure.message; } finally { displaySaving.value = false; }
+}
+onBeforeUnmount(() => { displayGeneration++; clearTimeout(displayTimer); displayRequest?.abort(); });
 const contextIndex = computed(() => buildIssueIndex(props.issues, props.entries));
 const membersById = computed(() => new Map(props.members.map(member => [member.id, member.name])));
 const stateCounts = computed(() => {
@@ -63,6 +98,7 @@ const lanes = computed(() => {
     { id: 'type:epic', label: 'Epic', issues: props.visibleIssues.filter(issue => issue.type === 'epic') },
     { id: 'type:other', label: t('其他卡片'), issues: props.visibleIssues.filter(issue => issue.type !== 'epic') },
   ];
+  else if (group.value === 'assignee') rows = assigneeLanes(props.visibleIssues, props.members, wipCounts.value, t('未指派'));
   else if (group.value === 'none') rows = [{ id: '', label: t('全部任務'), issues: props.visibleIssues }];
   else {
     const included = props.includedEpicIds ? new Set(props.includedEpicIds) : null;
@@ -122,6 +158,7 @@ function dropAtEnd(lane, state) {
 }
 /** 拖曳能不能放到這一格：Epic／其他卡片分區不能互換 */
 function fieldsFor(issue, state, lane) {
+  if (group.value === 'assignee' && !sameAssigneeLane(issue, lane.memberId)) { announcement.value = t('負責人分組只供顯示, 不會改派任務'); return null; }
   if (group.value === 'type' && (issue.type === 'epic') !== (lane.id === 'type:epic')) return null;
   const fields = { ...(issue.state !== state ? { state } : {}), ...(group.value === 'epic' && issue.type !== 'epic' && (issue.epicId || '') !== lane.id ? { epicId: lane.id } : {}) };
   return fields;
@@ -151,7 +188,7 @@ function drop(event, state, lane) {
   dragOver.value = ''; dropAt.value = { cell: '', index: -1 };
   const issue = !props.moving && props.canWrite && props.visibleIssues.find(item => item.id === event.dataTransfer.getData('text/plain'));
   if (issue && props.manual && renderingAll.value && index >= 0) reorder(issue, state, lane, index);
-  else if (issue && (group.value !== 'type' || (issue.type === 'epic') === (lane.id === 'type:epic'))) emit('move', issue, { state, ...(group.value === 'epic' && issue.type !== 'epic' ? { epicId: lane.id } : {}) });
+  else if (issue) { const fields = fieldsFor(issue, state, lane); if (fields && Object.keys(fields).length) emit('move', issue, fields); }
   draggedId = '';
   // 先送move讓送出中狀態接手暫停，再解除拖曳；卡片被樂觀移動後dragend可能不會觸發。
   emit('drag', false);
@@ -161,8 +198,11 @@ function drop(event, state, lane) {
 <template>
   <div class="visual-board" :class="{ 'compact-cards': density === 'compact', 'type-sections': group === 'type' }" :aria-label="t('任務看板')" :aria-busy="!renderingAll">
     <div class="board-tools">
-      <div><span class="board-sync" :class="{ live: syncState === 'live' }" role="status" :aria-label="t('看板同步狀態')"><i></i>{{ syncState === 'live' ? t('即時同步') : syncState === 'connecting' ? t('連線中…') : t('定期更新') }}</span><span v-if="!renderingAll" class="board-sync" role="status" :aria-label="t('看板卡片呈現進度')">{{ t('顯示中') }} {{ Math.min(renderLimit, visibleIssues.length) }} / {{ visibleIssues.length }}</span><label>{{ t('泳道') }}<select v-model="group" :aria-label="t('看板泳道')"><option value="type">{{ t('Epic 與其他卡片') }}</option><option value="epic">{{ t('依 Epic 分組') }}</option><option value="none">{{ t('不分組') }}</option></select></label><label>{{ t('卡片') }}<select v-model="density" :aria-label="t('看板卡片密度')"><option value="comfortable">{{ t('詳細') }}</option><option value="compact">{{ t('精簡') }}</option></select></label></div>
+      <div><span class="board-sync" :class="{ live: syncState === 'live' }" role="status" :aria-label="t('看板同步狀態')"><i></i>{{ syncState === 'live' ? t('即時同步') : syncState === 'connecting' ? t('連線中…') : t('定期更新') }}</span><span v-if="!renderingAll" class="board-sync" role="status" :aria-label="t('看板卡片呈現進度')">{{ t('顯示中') }} {{ Math.min(renderLimit, visibleIssues.length) }} / {{ visibleIssues.length }}</span><label>{{ t('泳道') }}<select v-model="group" :disabled="!canManageDisplay || !displayLoaded || displaySaving" :aria-label="t('看板泳道')"><option value="type">{{ t('Epic 與其他卡片') }}</option><option value="epic">{{ t('依 Epic 分組') }}</option><option value="assignee">{{ t('依負責人分組') }}</option><option value="none">{{ t('不分組') }}</option></select></label><label>{{ t('卡片') }}<select v-model="density" :aria-label="t('看板卡片密度')"><option value="comfortable">{{ t('詳細') }}</option><option value="compact">{{ t('精簡') }}</option></select></label></div>
     </div>
+    <div v-if="canManageDisplay" class="board-tools"><label>{{ t('每組 WIP 上限（0 關閉）') }} <input v-model.number="wipLimit" type="number" min="0" max="500" :disabled="!displayLoaded || displaySaving" /></label><button type="button" class="button secondary" :disabled="!displayDirty || displaySaving || !Number.isInteger(wipLimit) || wipLimit < 0 || wipLimit > 500" @click="saveDisplay">{{ displaySaving ? t('儲存中…') : t('儲存看板顯示設定') }}</button><button v-if="displayDirty" type="button" class="text-button" :disabled="displaySaving" @click="loadDisplay(true)">{{ t('捨棄修改') }}</button></div>
+    <p v-if="displayError" class="error-box" role="alert">{{ t(displayError) }} <button type="button" class="text-button" :disabled="displaySaving" @click="loadDisplay()">{{ t('重試') }}</button></p>
+    <p v-if="group === 'assignee'" class="subtle">{{ t('WIP 計算完整看板的進行中卡片, 超過只提醒；分組不改負責人。') }}</p>
     <div class="board-scroll" tabindex="0" :aria-label="t('看板橫向捲動區')">
       <div class="board-canvas" :style="{ '--board-columns': states.length }">
         <div v-if="group !== 'type'" class="board-headings">
@@ -174,10 +214,10 @@ function drop(event, state, lane) {
           <header v-if="group !== 'none'" class="lane-header">
             <button class="lane-toggle" :aria-label="t('收合或展開 {0}', [lane.label])" :aria-expanded="!collapsed.includes(lane.id)" @click="toggle(lane.id)"><Icon name="chevron" :size="14" :class="{ expanded: !collapsed.includes(lane.id) }" /><strong>{{ lane.label }}</strong></button>
             <button v-if="lane.epic" class="lane-epic-link" :aria-label="t('查看 Epic {0}', [lane.epic.identifier])" @click="emit('open', lane.epic, true)">{{ lane.epic.identifier }}</button>
-            <span class="lane-total">{{ lane.issues.length }} {{ t('張卡片') }}</span>
+            <span class="lane-total">{{ lane.issues.length }} {{ t('張卡片') }}</span><span v-if="group === 'assignee' && wipLimit > 0" :class="['lane-wip', { exceeded: lane.wip > wipLimit }]" role="status">WIP {{ lane.wip }}/{{ wipLimit }} {{ lane.wip > wipLimit ? t('超過上限（僅提醒）') : '' }}</span>
           </header>
           <template v-if="group === 'none' || !collapsed.includes(lane.id)">
-            <p v-if="group === 'type' && !lane.issues.length" class="lane-empty">{{ t('沒有符合條件的卡片') }}<button v-if="canCreate" type="button" class="lane-add" :disabled="Boolean(moving) || !canWrite" :aria-label="t('在{0}新增{1}任務', [lane.label, states[0].label])" @click="emit('create', creationDefaults(lane, states[0].id))"><Icon name="plus" :size="15" />{{ t('新增卡片') }}</button></p>
+            <p v-if="['type', 'assignee'].includes(group) && !lane.issues.length" class="lane-empty">{{ t('沒有符合條件的卡片') }}<button v-if="canCreate" type="button" class="lane-add" :disabled="Boolean(moving) || !canWrite" :aria-label="t('在{0}新增{1}任務', [lane.label, states[0].label])" @click="emit('create', creationDefaults(lane, states[0].id))"><Icon name="plus" :size="15" />{{ t('新增卡片') }}</button></p>
             <template v-else>
               <div v-if="group === 'type'" class="board-headings">
                 <div v-for="state in states" :key="state.id" :data-state="state.id">
@@ -260,4 +300,10 @@ function drop(event, state, lane) {
 .lane-add:hover { color: #8670b2; }
 .board-empty-note { padding: 12px 20px; font-size: 13px; color: #5f6673; }
 @media (max-width: 700px) { .board-tools { justify-content: flex-end; align-items: flex-start; flex-direction: column; padding: 12px; } }
+</style>
+
+<style scoped>
+.lane-wip { font-size: .85rem; margin-inline-start: 8px; }
+.lane-wip.exceeded { color: #9b4800; font-weight: 600; }
+.board-tools input[type="number"] { width: 6rem; }
 </style>

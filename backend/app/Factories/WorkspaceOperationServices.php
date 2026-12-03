@@ -10,6 +10,7 @@ use App\Repositories\RecordStore;
 use App\Repositories\TimeReportRepository;
 use App\Services\AttachmentService;
 use App\Services\BoardSelectionService;
+use App\Services\IssueEventNotifications;
 use App\Services\IssueService;
 use App\Services\ProjectBoards;
 use App\Services\ProjectMembers;
@@ -38,8 +39,9 @@ final class WorkspaceOperationServices
      * @param  IssueChildrenRepository  $children  子任務最小投影與批次寫入
      * @param  AttachmentService  $attachments  描述附件用例
      * @param  BoardSelectionService  $boardSelections  看板規則與排除用例
+     * @param  IssueEventNotifications  $issueNotifications  任務通知事件與收件者
      */
-    public function __construct(public readonly RecordStore $store, public readonly array $workspaceSession, private TimeReportRepository $timeReports, private ProjectReadRepository $projects, private IssueChildrenRepository $children, private AttachmentService $attachments, private BoardSelectionService $boardSelections) {}
+    public function __construct(public readonly RecordStore $store, public readonly array $workspaceSession, private TimeReportRepository $timeReports, private ProjectReadRepository $projects, private IssueChildrenRepository $children, private AttachmentService $attachments, private BoardSelectionService $boardSelections, private IssueEventNotifications $issueNotifications) {}
 
     /**
      * 取得或建立指定協作者並記錄名稱。
@@ -102,7 +104,7 @@ final class WorkspaceOperationServices
      */
     public function issues(): IssueService
     {
-        return $this->once('issues', fn () => new IssueService($this->store, $this->workspaceSession, $this->access(), fn () => $this->boards(), $this->children, $this->attachments));
+        return $this->once('issues', fn () => new IssueService($this->store, $this->workspaceSession, $this->access(), fn () => $this->boards(), $this->children, $this->attachments, $this->issueNotifications));
     }
 
     /**

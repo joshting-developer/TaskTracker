@@ -1,4 +1,4 @@
-import { requestJson, queryApi } from './http.js';
+import { requestJson, queryApi, queryString } from './http.js';
 export { setWorkspaceContext, queryApi } from './http.js';
 
 export function callApi(operation, input = {}, group = 'rpc') {
@@ -9,6 +9,17 @@ export function callApi(operation, input = {}, group = 'rpc') {
 /** @typedef {{id:string, projectId:string, revision:number}} BoardWriteResult */
 // 寫入回固定結果；表單不以此當read model或新草稿基準，資料由目前畫面按需GET。
 export const api = {
+  boardDisplay: (project, board, options) => queryApi(`projects/${encodeURIComponent(project)}/boards/${encodeURIComponent(board)}/display-settings`, {}, options),
+  saveBoardDisplay: (project, board, input) => requestJson(`/api/v1/projects/${encodeURIComponent(project)}/boards/${encodeURIComponent(board)}/display-settings`, { method: 'PUT', input }),
+  milestones: (project, filters = {}) => queryApi(`projects/${encodeURIComponent(project)}/milestones`, filters),
+  saveMilestone: (project, id, input) => requestJson(`/api/v1/projects/${encodeURIComponent(project)}/milestones${id ? '/' + encodeURIComponent(id) : ''}`, { method: id ? 'PUT' : 'POST', input }),
+  deleteMilestone: (project, id, input) => requestJson(`/api/v1/projects/${encodeURIComponent(project)}/milestones/${encodeURIComponent(id)}`, { method: 'DELETE', input }),
+  archiveProject: (project, restore, input) => requestJson(`/api/v1/projects/${encodeURIComponent(project)}/${restore ? 'restore' : 'archive'}`, { method: 'POST', input }),
+  templates: project => queryApi(`projects/${encodeURIComponent(project)}/templates`),
+  template: (project, id) => queryApi(`projects/${encodeURIComponent(project)}/templates/${encodeURIComponent(id)}`),
+  saveTemplate: (project, id, input) => requestJson(`/api/v1/projects/${encodeURIComponent(project)}/templates${id ? '/' + encodeURIComponent(id) : ''}`, { method: id ? 'PUT' : 'POST', input }),
+  deleteTemplate: (project, id, input) => requestJson(`/api/v1/projects/${encodeURIComponent(project)}/templates/${encodeURIComponent(id)}`, { method: 'DELETE', input }),
+  createFromTemplate: (project, id, input) => requestJson(`/api/v1/projects/${encodeURIComponent(project)}/templates/${encodeURIComponent(id)}/issues`, { method: 'POST', input }),
   personalDashboard: (filters, options) => queryApi('personal-dashboard', filters, options),
   dashboardPreferences: options => queryApi('personal-dashboard/preferences', {}, options),
   saveDashboardPreferences: input => requestJson('/api/v1/personal-dashboard/preferences', { method: 'PUT', input }),
@@ -63,6 +74,16 @@ export const api = {
   login: (input) => callApi('login', input, 'auth'),
   logout: () => callApi('logout', {}, 'auth'),
   getWorkspace: () => callApi('getWorkspace'),
+  notificationSettings: project => queryApi(project ? `projects/${encodeURIComponent(project)}/notification-settings` : 'workspace/mail-settings'),
+  saveNotificationSettings: (project, input, test = false) => requestJson(project ? `/api/v1/projects/${encodeURIComponent(project)}/notification-settings` : `/api/v1/workspace/mail-settings${test ? '/test' : ''}`, { method: test ? 'POST' : 'PUT', input }),
+  inbox: (filters, options) => queryApi('inbox', filters, options),
+  inboxUnread: options => queryApi('inbox/unread', {}, options),
+  readInbox: input => requestJson('/api/v1/inbox/read', { method: 'POST', input }),
+  readInboxAll: input => requestJson('/api/v1/inbox/read-all', { method: 'POST', input }),
+  issueWatch: (project, issue) => queryApi(`projects/${encodeURIComponent(project)}/issues/${encodeURIComponent(issue)}/watch`),
+  setIssueWatch: (project, issue, input) => requestJson(`/api/v1/projects/${encodeURIComponent(project)}/issues/${encodeURIComponent(issue)}/watch`, { method: 'PUT', input }),
+  mentionCandidates: (project, issue, filters, options) => queryApi(issue ? `projects/${encodeURIComponent(project)}/issues/${encodeURIComponent(issue)}/mention-candidates` : `projects/${encodeURIComponent(project)}/mention-candidates`, filters, options),
+  timeReportExport: filters => requestJson(`/api/v1/time-report/export?${queryString(filters)}`, { binary: 'csv' }),
   timeReport: (filters, options) => queryApi('time-report', filters, options),
   timeReportDetails: (filters, options) => queryApi('time-report/details', filters, options),
   timeReportOptions: (kind, filters, options) => queryApi(`time-report/options/${encodeURIComponent(kind)}`, filters, options),

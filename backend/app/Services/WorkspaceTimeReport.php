@@ -24,6 +24,46 @@ class WorkspaceTimeReport
     public function __construct(private TimeReportRepository $reports) {}
 
     /**
+     * 沿用報表權限與工作日範圍產生安全的 CSV。
+     *
+     * @param  WorkspaceContext  $context  可信工作空間身分
+     * @param  TimeReportData  $filters  filters
+     * @return string
+     */
+    public function export(WorkspaceContext $context, TimeReportData $filters): string
+    {
+        if ($filters->detailGroup !== null) {
+            DomainError::fail('INVALID_INPUT', '請使用對應的分析或成員明細介面');
+        }
+        $identity = $context->legacyIdentity();
+        // Validate the same filters and permissions as the displayed summary.
+        $summary = $this->get($identity, $filters, false);
+        $rows = $this->reports->exportRows($identity['workspace']['id'], $this->projectScope($identity, true), $filters);
+        if (array_sum(array_column($rows, 'minutes')) !== $summary['summary']['totalMinutes']) {
+            DomainError::fail('FORBIDDEN', '無法匯出完整明細, 請選擇有權讀取卡片的專案');
+        }
+        $stream = fopen('php://temp', 'w+');
+        try {
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, ['日期', '成員', '專案', '卡號', '標題', '分鐘', '說明'], ',', '"', '', "\r\n");
+            foreach ($rows as $row) {
+                $cells = [$row->work_date, $row->member_name, $row->project_name, $row->identifier,
+                    $row->title, (string) $row->minutes, $row->note ?? ''];
+                $cells = array_map(fn ($value) => preg_match('/^[=+@\-\t\r\n]/u', $value) ? "'".$value : $value, $cells);
+                fputcsv($stream, $cells, ',', '"', '', "\r\n");
+                if (ftell($stream) > 10 * 1024 * 1024) {
+                    DomainError::fail('INVALID_INPUT', 'CSV超過10MB, 請縮小範圍');
+                }
+            }
+            rewind($stream);
+
+            return stream_get_contents($stream);
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    /**
      * 只讀統計或指定成員的明細
      *
      * @param  WorkspaceContext  $context  交易內重驗的身分

@@ -32,6 +32,7 @@ const SchedulePeople = lazyFeature(() => import('./components/SchedulePeople.vue
 const ScheduleGantt = lazyFeature(() => import('./components/ScheduleGantt.vue'));
 const TimeAnalysis = lazyFeature(() => import('./components/TimeAnalysis.vue'));
 const ProjectTags = lazyFeature(() => import('./components/ProjectTags.vue'));
+const ProjectMilestones = lazyFeature(() => import('./components/ProjectMilestones.vue'));
 const ProjectStatusWorkspace = lazyFeature(() => import('./components/ProjectStatusWorkspace.vue'));
 const ProjectMembers = lazyFeature(() => import('./components/ProjectMembers.vue'));
 const PersonalDashboard = lazyFeature(() => import('./components/PersonalDashboard.vue'));
@@ -96,7 +97,7 @@ function projectCan(project, permission) { return Boolean(project?.permissions?.
 const can = permission => projectCan(selectedProject.value, permission);
 const canWrite = computed(() => can('issue.write'));
 const creationBoardId = computed(() => section.value === 'tasks' && view.value === 'board' ? boardId.value : 'default');
-const canCreateIssue = computed(() => canWrite.value && (creationBoardId.value === 'default' || can('board.manage')));
+const canCreateIssue = computed(() => !selectedProject.value?.archivedAt && canWrite.value && (creationBoardId.value === 'default' || can('board.manage')));
 const showNewIssueAction = computed(() => selectedProject.value && section.value === 'tasks' && view.value === 'list' && scope.value === 'all' && canCreateIssue.value);
 const currentUserId = computed(() => workspace.value.meta.userId);
 watch(() => workspace.value.meta.workspace?.timeZone, setWorkspaceTimeZone, { immediate: true, flush: 'sync' });
@@ -125,7 +126,7 @@ const analysisVersion = computed(() => [workspace.value.meta.workspace?.id || ''
 const title = computed(() => selectedProject.value?.name || t('專案列表'));
 const currentFeature = computed(() => section.value === 'tasks'
   ? view.value === 'boards' ? t('看板列表') : view.value === 'board' ? t('任務看板') : scope.value === 'mine' ? t('我的任務') : t('任務列表')
-  : { tags: t('標籤管理'), time: t('工時月曆'), schedule: t('週曆'), people: t('人員排程'), gantt: t('專案甘特'), settings: t('狀態設定'), members: t('專案成員'), notifications: t('通知預覽') }[section.value]);
+  : { tags: t('標籤管理'), time: t('工時月曆'), schedule: t('週曆'), people: t('人員排程'), gantt: t('專案甘特'), settings: t('狀態設定'), members: t('專案成員'), notifications: t('專案通知紀錄') }[section.value]);
 async function refreshCurrent() {
   manualRefresh.value++;
   await refresh({ join: true });
@@ -299,7 +300,13 @@ function jumpFromConversion(issue) {
 async function openTodoNotification(item) {
   if (!canLeave()) return;
   try {
-    await api.readTodoNotification({ id: item.id, requestId: crypto.randomUUID() });
+    await api.readInbox({ ids: [item.id], requestId: crypto.randomUUID() });
+    if (item.type === 'issue') {
+      todoNotificationsOpen.value = false;
+      await personalSync.refresh();
+      openIssue({ id: item.issueId, projectId: item.projectId });
+      return;
+    }
     todoNotificationsOpen.value = false;
     await personalSync.refresh();
     history.pushState(null, '', '#/notes'); readHash(true);
@@ -461,7 +468,7 @@ onBeforeUnmount(() => { ++refreshGeneration; ++refreshScope; window.removeEventL
           <a :href="sectionHref('tags')" v-if="can('project.tags.manage')" class="nav-item" :class="{ active: section === 'tags' }" :aria-current="section === 'tags' ? 'page' : undefined" @click="follow($event, () => changeSection('tags'))"><Icon name="tag" :size="18" />{{ t('標籤管理') }}</a>
           <a :href="sectionHref('settings')" v-if="can('project.statuses.update')" class="nav-item" :class="{ active: section === 'settings' }" :aria-current="section === 'settings' ? 'page' : undefined" @click="follow($event, () => changeSection('settings'))"><Icon name="filter" :size="18" />{{ t('狀態設定') }}</a>
           <a :href="sectionHref('members')" v-if="can('project.members.manage')" class="nav-item" :class="{ active: section === 'members' }" :aria-current="section === 'members' ? 'page' : undefined" :aria-label="t('專案成員與權限')" @click="follow($event, () => changeSection('members'))"><Icon name="user" :size="18" />{{ t('成員與權限') }}</a>
-          <a :href="sectionHref('notifications')" v-if="notificationPreviewEnabled" class="nav-item" :class="{ active: section === 'notifications' }" :aria-current="section === 'notifications' ? 'page' : undefined" @click="follow($event, () => changeSection('notifications'))"><Icon name="message" :size="18" />{{ t('通知預覽') }}</a>
+          <a :href="sectionHref('notifications')" v-if="notificationPreviewEnabled && can('notification.readTeam')" class="nav-item" :class="{ active: section === 'notifications' }" :aria-current="section === 'notifications' ? 'page' : undefined" @click="follow($event, () => changeSection('notifications'))"><Icon name="message" :size="18" />{{ t('專案通知紀錄') }}</a>
         </nav>
       </template>
       <template v-else>
@@ -502,9 +509,11 @@ onBeforeUnmount(() => { ++refreshGeneration; ++refreshScope; window.removeEventL
         <SchedulePeople v-if="section === 'people' && can('issue.read')" ref="workspaceTool" :key="workContextKey" :context-key="workContextKey" :project="selectedProject" @open="openIssue" @access="refresh" />
         <ScheduleWeek v-if="section === 'schedule' && can('issue.read')" ref="workspaceTool" :key="workContextKey" :context-key="workContextKey" :project="selectedProject" @open="openIssue" @access="refresh" />
         <ProjectTags v-if="section === 'tags' && can('project.tags.manage')" ref="workspaceTool" :project="selectedProject" @updated="toolUpdated" @access="refresh" />
+        <p v-if="selectedProject?.archivedAt" role="status" class="subtle">{{ t('專案已封存, 請先還原再修改') }}</p>
+        <ProjectMilestones v-if="selectedProject && section === 'tasks'" :project="selectedProject" read-only />
         <ProjectStatusWorkspace v-if="section === 'settings' && can('project.statuses.update')" ref="workspaceTool" :project="selectedProject" @updated="toolUpdated" @access="refresh" />
         <ProjectMembers @access="refresh" v-if="section === 'members' && can('project.members.manage')" ref="workspaceTool" :project="selectedProject" @updated="toolUpdated" />
-        <NotificationPreview ref="workspaceTool" v-if="section === 'notifications' && notificationPreviewEnabled" :project="selectedProject" :permissions="workspace.meta.permissions || []" @open="openIssue" @access="refresh" />
+        <NotificationPreview ref="workspaceTool" v-if="section === 'notifications' && notificationPreviewEnabled && can('notification.readTeam')" :project="selectedProject" :permissions="workspace.meta.permissions || []" @open="openIssue" @access="refresh" />
         </template>
         <footer class="page-footer"><span>Pavenro <b>{{ buildVersion }}</b></span></footer>
       </div>

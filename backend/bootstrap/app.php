@@ -20,7 +20,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (DomainError $error, Request $request) {
             $status = match ($error->errorCode) {
                 'UNAUTHENTICATED' => 401, 'FORBIDDEN' => 403, 'NOT_FOUND' => 404,
-                'WORKSPACE_CHANGED', 'REVISION_CONFLICT', 'REQUEST_CONFLICT', 'DUPLICATE_CODE', 'DEMO_EXISTS', 'CONFLICT' => 409,
+                'PROJECT_ARCHIVED', 'WORKSPACE_CHANGED', 'REVISION_CONFLICT', 'REQUEST_CONFLICT', 'DUPLICATE_CODE', 'DEMO_EXISTS', 'CONFLICT' => 409,
                 'SMTP_ERROR', 'STORAGE_ERROR' => 502, 'RECEIPT_UNREADABLE' => 500, default => 400,
             };
 

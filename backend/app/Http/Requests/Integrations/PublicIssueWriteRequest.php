@@ -58,6 +58,7 @@ class PublicIssueWriteRequest extends JsonOperationRequest
             'startDate' => ['sometimes', 'nullable', 'string', 'max:10'],
             'endDate' => ['sometimes', 'nullable', 'string', 'max:10'],
             'dueDate' => ['sometimes', 'string', 'max:10'],
+            'milestoneId' => ['sometimes', 'string', 'max:100'],
             'epicId' => ['sometimes', 'string', 'max:100'],
             'parentIssueId' => ['sometimes', 'string', 'max:100'],
             'relatedIssueIds' => ['sometimes', 'array', 'max:200'],

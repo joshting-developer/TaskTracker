@@ -23,13 +23,12 @@ export function usePersonalSync({ active, context, onError }) {
       const next = await api.personalVersion(options);
       if (current !== generation)
         return;
-      const noticeChanged = next.notifications !== versions.value?.notifications;
       // 先取得需要的未讀數，最後一次交換同一scope的版本。
-      if (noticeChanged) {
-        const count = await api.todoUnread(options);
+      {
+        const count = await api.inboxUnread(options);
         if (current !== generation)
           return;
-        unread.value = count.unread;
+        unread.value = count.total;
       }
       versions.value = next;
       poller.report(null);

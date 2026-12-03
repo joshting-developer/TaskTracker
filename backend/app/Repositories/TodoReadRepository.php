@@ -180,7 +180,7 @@ class TodoReadRepository
      * @param  PersonalReadContext  $context  當次可信資格
      * @return QueryBuilder 尚未執行的通知查詢
      */
-    private function notifications(PersonalReadContext $context): QueryBuilder
+    public function notifications(PersonalReadContext $context): QueryBuilder
     {
         return DB::table('todo_notifications as n')->join('todos as t', fn ($join) => $join->on('t.id', '=', 'n.todo_id')->on('t.workspace_id', '=', 'n.workspace_id'))
             ->where('n.workspace_id', $context->workspaceId)->where('n.recipient_id', $context->memberId)->where(fn ($q) => $this->participantScope($q, $context, 't'));

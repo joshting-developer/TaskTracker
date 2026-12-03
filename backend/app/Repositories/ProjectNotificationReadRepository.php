@@ -72,19 +72,21 @@ class ProjectNotificationReadRepository
     }
 
     /**
-     * TT-315：寄給這位成員的通知, 依內部id遞增, 從after之後讀；走(workspace_id, recipient_id)外鍵索引, 不讀正文。
+     * 依目前收件資格與未讀條件建立通知查詢。
      *
-     * @param  WorkspaceMember  $member  有效收件成員
-     * @param  int|null  $after  上次讀到的位置
-     * @param  int  $take  最多取幾筆（呼叫端多取一筆判斷還有沒有）
-     * @return Collection<int, IssueNotification> 通知摘要
+     * @param  WorkspaceMember  $member  成員內部識別碼
+     * @param  ?int  $after  after
+     * @param  int  $take  take
+     * @param  bool  $unread  僅列未讀
+     * @return Collection
      */
-    public function forRecipient(WorkspaceMember $member, ?int $after, int $take): Collection
+    public function forRecipient(WorkspaceMember $member, ?int $after, int $take, bool $unread = false): Collection
     {
         return IssueNotification::query()->where('workspace_id', $member->workspace_id)->where('recipient_id', $member->id)
+            ->when($unread, fn ($q) => $q->whereNull('read_at'))
             ->when($after !== null, fn ($q) => $q->where('id', '>', $after))
             ->with(['issue:id,public_id,identifier', 'project:id,public_id'])
             ->orderBy('id')->limit($take)
-            ->get(['id', 'public_id', 'project_id', 'issue_id', 'subject', 'kind', 'created_at']);
+            ->get(['id', 'public_id', 'project_id', 'issue_id', 'subject', 'kind', 'reason', 'read_at', 'created_at']);
     }
 }

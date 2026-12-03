@@ -229,4 +229,28 @@ class PublicApiContractTest extends TestCase
         $response = $this->getJson('/api/public/v1/contract-test-failure')->assertStatus(500)->assertJsonPath('error.code', 'INTERNAL_ERROR')->assertDontSee('private-sql-marker', false)->assertDontSee('trace', false);
         $this->matchesResponse($response, '/api/public/v1/me', 'get');
     }
+
+    /**
+     * 驗證公開追蹤與已讀操作契約。
+     *
+     * @return void
+     */
+    public function test_issue_watch_and_notification_read_contracts(): void
+    {
+        $this->tokenRegister();
+        $project = $this->postJson('/api/rpc/createProject', ['name' => 'watch', 'code' => 'WATCH', 'requestId' => (string) Str::uuid()])->assertOk()->json('data');
+        $issue = $this->postJson('/api/rpc/createIssue', ['projectId' => $project['id'], 'title' => 'watch', 'requestId' => (string) Str::uuid()])->assertOk()->json('data');
+        $plain = $this->tokenIssue(['abilities' => ['write']])['plainTextToken'];
+        $headers = ['Authorization' => 'Bearer '.$plain];
+        $path = '/api/public/v1/projects/'.$project['id'].'/issues/'.$issue['id'].'/watch';
+        $template = '/api/public/v1/projects/{project}/issues/{issue}/watch';
+        $this->matchesResponse($this->getJson($path, $headers)->assertOk(), $template, 'get');
+        $input = ['watching' => false, 'requestId' => (string) Str::uuid()];
+        $response = $this->putJson($path, $input, $headers)->assertOk()->assertJsonPath('data.watching', false);
+        $this->matchesResponse($response, $template, 'put');
+        $this->putJson($path, $input, $headers)->assertOk()->assertExactJson($response->json());
+        $read = $this->postJson('/api/public/v1/notifications/read', ['before' => now()->toISOString(), 'requestId' => (string) Str::uuid()], $headers)->assertOk();
+        $this->matchesResponse($read, '/api/public/v1/notifications/read', 'post');
+        $this->matchesResponse($this->getJson('/api/public/v1/notifications?unread=1', $headers)->assertOk(), '/api/public/v1/notifications', 'get');
+    }
 }

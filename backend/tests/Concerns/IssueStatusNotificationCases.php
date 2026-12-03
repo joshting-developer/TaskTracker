@@ -53,7 +53,7 @@ trait IssueStatusNotificationCases
     }
 
     /**
-     * 通知預覽入口只在local／testing開放：目前身分帶旗標, 正式環境為false。
+     * 專案通知紀錄入口：TT-324 起正式環境也開放, 目前身分帶旗標為true。
      *
      * @return void
      */
@@ -64,7 +64,8 @@ trait IssueStatusNotificationCases
 
         config(['app.env' => 'production']);
         try {
-            $this->postJson('/api/auth/current')->assertOk()->assertJsonPath('data.features.notificationPreview', false);
+            // TT-324：專案通知紀錄正式環境也開放, 一般成員只看到自己的。
+            $this->postJson('/api/auth/current')->assertOk()->assertJsonPath('data.features.notificationPreview', true);
         } finally {
             config(['app.env' => 'testing']);
         }

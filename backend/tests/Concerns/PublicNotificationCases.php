@@ -79,7 +79,7 @@ trait PublicNotificationCases
 
         $all = $this->getJson('/api/public/v1/notifications', $as)->assertOk()->json('data');
         $this->assertSame(['assigned', 'comment', 'status_important'], array_column($all['items'], 'kind'), '依產生順序, 只有寄給Agent的');
-        $this->assertSame(['id', 'kind', 'subject', 'projectId', 'issueId', 'identifier', 'createdAt'], array_keys($all['items'][0]), '摘要不帶正文和Email');
+        $this->assertSame(['id', 'kind', 'subject', 'projectId', 'issueId', 'identifier', 'reason', 'readAt', 'createdAt'], array_keys($all['items'][0]), '摘要不帶正文和Email；TT-190 加上收件原因與已讀時間');
         $this->assertSame([$issue['id']], array_values(array_unique(array_column($all['items'], 'issueId'))));
         $this->assertSame($project['id'], $all['items'][0]['projectId']);
         $this->assertFalse($all['hasMore']);

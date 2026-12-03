@@ -27,6 +27,7 @@ const Content = () => nodes.value;
 </template>
 
 <style scoped>
+.markdown-body :deep(.member-mention) { color:#5844a0; background:#f1edff; border-radius:3px; padding:1px 3px; }
 .markdown-body { min-width: 0; font-size: 14px; line-height: 1.8; color: #343b49; white-space: normal; overflow-wrap: anywhere; }
 .markdown-body :deep(p) { margin: 0 0 10px; }
 .markdown-body :deep(> :last-child) { margin-bottom: 0; }

@@ -13,7 +13,7 @@ class Fields
         ['id' => 'closed', 'label' => '已關閉', 'color' => '#4aab8a'],
     ];
 
-    public const ISSUE_FIELDS = ['title', 'description', 'state', 'priority', 'type', 'assignee', 'startDate', 'endDate', 'dueDate', 'epicId', 'estimateMinutes', 'parentIssueId', 'relatedIssueIds'];
+    public const ISSUE_FIELDS = ['title', 'description', 'state', 'priority', 'type', 'assignee', 'startDate', 'endDate', 'dueDate', 'epicId', 'estimateMinutes', 'parentIssueId', 'relatedIssueIds', 'milestoneId'];
 
     /**
      * 驗證文字型別、必要內容及長度。
@@ -163,6 +163,7 @@ class Fields
         $defaultState = 'open';
 
         return [
+            'milestoneId' => self::text($input['milestoneId'] ?? '', '里程碑', 100),
             'title' => self::text($input['title'] ?? null, '標題', 180, true),
             'description' => self::markdown($input['description'] ?? '', '描述', 6000),
             'state' => self::choice($input['state'] ?? $defaultState, array_column($statuses, 'id'), '狀態'),

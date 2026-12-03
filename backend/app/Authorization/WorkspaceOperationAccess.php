@@ -63,7 +63,7 @@ class WorkspaceOperationAccess
         }
         $resource = $this->store->require($kind, Fields::text($input[$key] ?? null, '資料識別碼', 100, true));
         $projectId = $kind === 'projects' ? $resource['id'] : $resource['projectId'];
-        $this->access->require($projectId, $permission);
+        $this->access->require($projectId, $permission, $operation === 'getProjectMembers');
         if ($kind === 'timeEntries' && $resource['userId'] !== $this->workspaceSession['user']['id']) {
             DomainError::fail('FORBIDDEN', '只能修改自己的工時');
         }

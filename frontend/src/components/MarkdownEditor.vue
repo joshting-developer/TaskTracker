@@ -1,11 +1,12 @@
 <script setup>
+import { api } from '../api/index.js';
 import { t } from '../i18n/index.js';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { useAttachmentUpload } from '../composables/useAttachmentUpload.js';
 import { onTabKeydown } from '../ui/tabs.js';
 import MarkdownContent from './MarkdownContent.vue';
 
-const props = defineProps({ modelValue: { type: String, default: '' }, label: { type: String, required: true }, placeholder: String, maxlength: { type: Number, default: 6000 }, rows: { type: Number, default: 4 }, disabled: Boolean, required: Boolean, name: String, spacious: Boolean, allowAttachments: Boolean, allowFiles: Boolean, fileNote: String, existingAttachments: { type: Number, default: 0 }, projectId: { type: String, default: '' } });
+const props = defineProps({ modelValue: { type: String, default: '' }, label: { type: String, required: true }, placeholder: String, maxlength: { type: Number, default: 6000 }, rows: { type: Number, default: 4 }, disabled: Boolean, required: Boolean, name: String, spacious: Boolean, allowAttachments: Boolean, allowFiles: Boolean, fileNote: String, existingAttachments: { type: Number, default: 0 }, issueId: { type: String, default: '' }, projectId: { type: String, default: '' } });
 const emit = defineEmits(['update:modelValue']);
 const fileInput = ref(null);
 const id = useId(), input = ref(null), mode = ref('write'), composing = ref(false), message = ref('');
@@ -18,6 +19,36 @@ const formats = [
   { id: 'link', label: t('連結'), before: '[', after: '](https://example.com)', sample: t('連結文字') }, // taste-skill-ignore: editable Markdown link template, not product data
   { id: 'code', label: t('程式碼'), before: '```\n', after: '\n```', sample: t('程式碼') },
 ];
+const mentionOptions = ref([]), mentionError = ref(''), mentionLoading = ref(false);
+let mentionGeneration = 0, mentionStart = -1;
+async function findMentions() {
+  const current = ++mentionGeneration;
+  mentionLoading.value = false;
+  mentionOptions.value = []; mentionError.value = '';
+  if (!props.projectId || composing.value) return;
+  const cursor = input.value?.selectionStart ?? 0;
+  const match = props.modelValue.slice(0, cursor).match(/(?:^|\s)@([^\s@]{0,60})$/u);
+  if (!match) return;
+  mentionStart = cursor - match[1].length - 1;
+  mentionLoading.value = true;
+  try {
+    const result = await api.mentionCandidates(props.projectId, props.issueId, { search: match[1] });
+    if (current === mentionGeneration) mentionOptions.value = result.items;
+  } catch (failure) { if (current === mentionGeneration) mentionError.value = failure.message; }
+  finally { if (current === mentionGeneration) mentionLoading.value = false; }
+}
+function selectMention(member) {
+  const cursor = input.value?.selectionStart ?? props.modelValue.length;
+  const name = member.name.replace(/[\[\]\\]/g, '');
+  const token = `@[${name}](member:${member.id}) `;
+  const next = props.modelValue.slice(0, mentionStart) + token + props.modelValue.slice(cursor);
+  if (next.length > props.maxlength) return;
+  model.value = next;
+  mentionOptions.value = []; ++mentionGeneration;
+  nextTick(() => { input.value?.focus(); input.value?.setSelectionRange(mentionStart + token.length, mentionStart + token.length); });
+}
+watch(() => [props.projectId, props.issueId], () => { ++mentionGeneration; mentionOptions.value = []; mentionError.value = ''; mentionLoading.value = false; });
+onBeforeUnmount(() => { ++mentionGeneration; });
 let undoFormat = null, redoFormat = null;
 let largestHeight = 0, resizeObserver;
 function grow() {
@@ -148,7 +179,10 @@ function onKeydown(event) {
         <button v-if="allowAttachments" type="button" :disabled="disabled || !uploadLimits" :aria-label="allowFiles ? t('選擇{0}附件', [label]) : t('選擇{0}圖片', [label])" @click="fileInput.click()">{{ allowFiles ? t('附件') : t('圖片') }}</button>
         <input v-if="allowAttachments" ref="fileInput" type="file" :accept="accept" multiple hidden :aria-label="allowFiles ? t('上傳{0}附件', [label]) : t('上傳{0}圖片', [label])" @change="event => { addFiles(event.target.files); event.target.value = ''; }" />
       </div>
-      <textarea :id="`${id}-input`" ref="input" v-model="model" :name="name" :aria-label="label" :aria-describedby="`${id}-help${allowAttachments && uploadError ? ` ${id}-upload-error` : ''}`" :placeholder="placeholder" :maxlength="maxlength" :rows="rows" :disabled="disabled" :required="required" @paste="pasteFiles" @keydown="onKeydown" @compositionstart="composing = true" @compositionend="composing = false"></textarea>
+      <textarea :id="`${id}-input`" ref="input" v-model="model" :name="name" :aria-label="label" :aria-describedby="`${id}-help${allowAttachments && uploadError ? ` ${id}-upload-error` : ''}`" :placeholder="placeholder" :maxlength="maxlength" :rows="rows" :disabled="disabled" :required="required" @input="findMentions" @click="findMentions" @paste="pasteFiles" @keydown="onKeydown" @compositionstart="composing = true" @compositionend="composing = false"></textarea>
+      <p v-if="mentionLoading" role="status">{{ t('搜尋可提及成員…') }}</p>
+      <p v-if="mentionError" class="error-box" role="alert">{{ t(mentionError) }}</p>
+      <div v-if="mentionOptions.length" class="mention-options" :aria-label="t('提及成員')"><button v-for="member in mentionOptions" :key="member.id" type="button" class="button secondary" @mousedown.prevent @click="selectMention(member)">{{ member.name }} · {{ member.email }}</button></div>
       <p v-if="dragging" class="drop-hint" aria-hidden="true">{{ allowFiles ? t('放開即可加入圖片或 PDF、ZIP 附件') : t('放開即可加入圖片') }}</p>
     </div>
     <div v-show="mode === 'preview'" :id="`${id}-reading`" class="editor-preview" role="tabpanel" tabindex="0" :aria-labelledby="`${id}-preview`">
@@ -173,6 +207,7 @@ function onKeydown(event) {
 </template>
 
 <style scoped>
+.mention-options { display:flex; flex-wrap:wrap; gap:8px; padding:8px; }.mention-options button { min-height:44px; }
 .attachment-uploads { padding: 0; margin: 8px 0; list-style: none; font-size: 13px; }
 .attachment-uploads li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 4px 0; overflow-wrap: anywhere; }
 .attachment-uploads .upload-name { flex: 1; min-width: 100px; }

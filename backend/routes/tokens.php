@@ -5,6 +5,7 @@ use App\Http\Controllers\Integrations\DeveloperDocumentationController;
 use App\Http\Controllers\Integrations\PersonalTokensController;
 use App\Http\Controllers\Integrations\PublicAttachmentsController;
 use App\Http\Controllers\Integrations\PublicBoardsController;
+use App\Http\Controllers\Integrations\PublicInboxController;
 use App\Http\Controllers\Integrations\PublicIssueChangesController;
 use App\Http\Controllers\Integrations\PublicIssueExternalController;
 use App\Http\Controllers\Integrations\PublicIssuesController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Integrations\PublicTagsController;
 use App\Http\Controllers\Integrations\PublicTimeEntriesController;
 use App\Http\Controllers\Integrations\PublicTodosController;
 use App\Http\Controllers\Integrations\TokenIdentityController;
+use App\Http\Controllers\ProjectMilestonesController;
 use App\Http\Middleware\RecordHttpOperation;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Session\Middleware\StartSession;
@@ -44,6 +46,7 @@ Route::prefix('/api/public/v1')->middleware('throttle:public-api-v1')->withoutMi
     Route::get('/projects', [$projects, 'projects'])->name('public.v1.projects');
     Route::get('/projects/{project}', [$projects, 'project'])->name('public.v1.projects.show');
     Route::get('/projects/{project}/members', [$projects, 'members'])->name('public.v1.projects.members');
+    Route::get('/projects/{project}/milestones', [ProjectMilestonesController::class, 'publicIndex'])->name('public.v1.projects.milestones');
     Route::get('/projects/{project}/statuses', [$projects, 'statuses'])->name('public.v1.projects.statuses');
     Route::get('/projects/{project}/issues', [$queries, 'issues'])->name('public.v1.projects.issues');
     Route::get('/projects/{project}/issue-changes', [PublicIssueChangesController::class, 'changes'])->name('public.v1.projects.issue-changes');
@@ -96,6 +99,9 @@ Route::prefix('/api/public/v1')->middleware('throttle:public-api-v1')->withoutMi
     Route::post('/todos/{todo}/reopen', [$todos, 'execute'])->name('public.todos.reopen');
     Route::post('/todos/{todo}/return', [$todos, 'execute'])->name('public.todos.return');
     // TT-315：我的通知（寄給Token本人的任務通知）, 也是工作空間層級。
+    Route::post('/notifications/read', [PublicInboxController::class, 'read'])->name('public.v1.notifications.read');
+    Route::get('/projects/{project}/issues/{issue}/watch', [PublicInboxController::class, 'watch'])->name('public.v1.issue.watch');
+    Route::put('/projects/{project}/issues/{issue}/watch', [PublicInboxController::class, 'setWatch'])->name('public.v1.issue.watch.set');
     Route::get('/notifications', [PublicNotificationsController::class, 'index'])->name('public.v1.notifications');
 });
 

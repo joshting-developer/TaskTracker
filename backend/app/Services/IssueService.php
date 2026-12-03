@@ -17,16 +17,17 @@ use Illuminate\Support\Str;
 class IssueService
 {
     /**
-     * 設定此服務使用的資料入口與可信任相依。
+     * 注入任務操作與通知協作者。
      *
-     * @param  RecordStore  $store  限定工作空間的資料存取入口
-     * @param  array  $workspaceSession  從後端Session重新驗證的工作空間身分與權限
-     * @param  ProjectAccess  $access  本次操作共用的Project權限檢查
-     * @param  \Closure(): ProjectBoards  $boards  建立卡片帶boardId時才取得的看板用例
-     * @param  IssueChildrenRepository  $children  同交易批次子任務更新
-     * @param  AttachmentService  $attachments  同交易描述附件綁定
+     * @param  RecordStore  $store  store
+     * @param  array  $workspaceSession  workspaceSession
+     * @param  ProjectAccess  $access  access
+     * @param  \Closure  $boards  boards
+     * @param  IssueChildrenRepository  $children  children
+     * @param  AttachmentService  $attachments  attachments
+     * @param  IssueEventNotifications  $issueNotifications  issueNotifications
      */
-    public function __construct(private RecordStore $store, private array $workspaceSession, private ProjectAccess $access, private \Closure $boards, private IssueChildrenRepository $children, private AttachmentService $attachments) {}
+    public function __construct(private RecordStore $store, private array $workspaceSession, private ProjectAccess $access, private \Closure $boards, private IssueChildrenRepository $children, private AttachmentService $attachments, private IssueEventNotifications $issueNotifications) {}
 
     /**
      * 取得目前UTC ISO時間供紀錄與歷史使用。
@@ -121,7 +122,9 @@ class IssueService
             }
             ($this->boards)()->includeCreatedIssue($boardId, $issue);
         }
-        $this->notify($issue, '指派任務', $this->workspaceSession['user']['name'].' 將任務指派給你', $issue['assignee'], 'assigned');
+        $this->issueNotifications->emit(new WorkspaceContext($this->workspaceSession), $issue,
+            [['kind' => 'assigned', 'subject' => '指派任務', 'body' => $this->workspaceSession['user']['name'].' 將任務指派給你']],
+            $issue['description'], '', array_filter([$issue['createdBy'] ?? '', $issue['assignee']]));
 
         return $issue;
     }
@@ -136,6 +139,9 @@ class IssueService
      */
     private function validateLinks(array $project, array &$fields, ?array $current = null): void
     {
+        if (($fields['milestoneId'] ?? '') !== '' && ! $this->store->milestoneExists($project['id'], $fields['milestoneId'])) {
+            DomainError::fail('NOT_FOUND', '找不到這個專案的里程碑');
+        }
         $links = $this->store->issueLinks([$fields['parentIssueId'], $fields['epicId'], ...$fields['relatedIssueIds']], $current['id'] ?? '');
         $children = $current && $this->store->issueHasChildren($project['id'], $current['id']);
         if ($fields['parentIssueId']) {
@@ -331,16 +337,22 @@ class IssueService
         if ($issue['epicId'] !== $current['epicId']) {
             $this->syncChildrenEpic($issue);
         }
+        $labels = array_column($project['statuses'] ?? Fields::STATES, 'label', 'id');
+        $events = [];
         if ($issue['assignee'] !== $current['assignee']) {
-            $this->notify($issue, '指派任務', $this->workspaceSession['user']['name'].' 將任務指派給你', $issue['assignee'], 'assigned');
+            $events[] = ['kind' => 'assigned', 'subject' => '指派任務', 'body' => $this->workspaceSession['user']['name'].' 將任務指派給你'];
         }
         if ($issue['state'] !== $current['state']) {
-            $this->notifyStateChange($project, $current['state'], $issue);
+            $events[] = ['kind' => in_array($issue['state'], ['closed', 'review'], true) ? 'status_important' : 'status',
+                'subject' => in_array($issue['state'], ['closed', 'review'], true) ? ($labels[$issue['state']] ?? $issue['state']) : '狀態調整', 'body' => $this->workspaceSession['user']['name'].' 將狀態從 '.($labels[$current['state']] ?? $current['state']).' 改成 '.($labels[$issue['state']] ?? $issue['state'])];
         }
+        $this->issueNotifications->emit(new WorkspaceContext($this->workspaceSession), $issue, $events,
+            $issue['description'], $current['description'], array_filter([$issue['assignee']]));
         if ($issue['epicId']) {
             $parent = $this->store->require('issues', $issue['epicId']);
             if (Fields::isClosed($parent) && ! Fields::isClosed($issue)) {
-                $this->notify($parent, 'Epic 需要重新確認', $this->workspaceSession['user']['name'].' 更新了未結案子任務 '.$issue['identifier'], $parent['assignee'], 'epic');
+                $this->issueNotifications->emit(new WorkspaceContext($this->workspaceSession), $parent,
+                    [['kind' => 'epic', 'subject' => 'Epic 需要重新確認', 'body' => $this->workspaceSession['user']['name'].' 更新了未結案子任務 '.$issue['identifier']]]);
             }
         }
 
@@ -375,58 +387,6 @@ class IssueService
     }
 
     /**
-     * 只為有權讀取任務的其他收件人建立通知預覽。
-     *
-     * @param  array  $issue  目前任務內容
-     * @param  string  $subject  通知主旨
-     * @param  string  $body  通知說明內容
-     * @param  string  $recipientId  通知收件者識別碼
-     * @param  string  $kind  通知類型（assigned／comment／status／status_important／epic）, 讓列表與API能分類標示
-     * @return void
-     */
-    private function notify(array $issue, string $subject, string $body, string $recipientId, string $kind = 'general'): void
-    {
-        $member = $recipientId ? $this->store->get('members', $recipientId) : null;
-        if (! $member || $recipientId === $this->workspaceSession['user']['id'] || ! $this->access->forUser($recipientId)->can($issue['projectId'], 'issue.read')) {
-            return;
-        }
-        $notification = [
-            'id' => $this->id(),
-            'issueId' => $issue['id'],
-            'projectId' => $issue['projectId'],
-            'recipientId' => $recipientId,
-            'email' => $member['email'],
-            'subject' => '['.$issue['identifier'].'] '.$subject,
-            'body' => $body."\n".$issue['title'],
-            'status' => 'preview',
-            'kind' => $kind,
-            'createdAt' => $this->now(),
-        ];
-        $this->store->put('notifications', $notification['id'], $notification);
-    }
-
-    /**
-     * TT-314：狀態改變時通知負責人與建卡的人（同一人只發一則, 改狀態的人自己不收）。
-     * 改成已關閉、待驗收時主旨直接寫出狀態並標成重要類型, 讓列表能特別標示。
-     *
-     * @param  array  $project  任務所屬專案（取狀態名稱）
-     * @param  string  $from  原本的狀態ID
-     * @param  array  $issue  更新後的任務
-     * @return void
-     */
-    private function notifyStateChange(array $project, string $from, array $issue): void
-    {
-        $labels = array_column($project['statuses'] ?? Fields::STATES, 'label', 'id');
-        $to = $issue['state'];
-        $important = in_array($to, ['closed', 'review'], true);
-        $subject = $important ? ($labels[$to] ?? $to) : '狀態調整';
-        $body = $this->workspaceSession['user']['name'].' 將狀態從 '.($labels[$from] ?? $from).' 改成 '.($labels[$to] ?? $to);
-        foreach (array_unique(array_filter([$issue['assignee'] ?? '', $issue['createdBy'] ?? ''])) as $recipient) {
-            $this->notify($issue, $subject, $body, $recipient, $important ? 'status_important' : 'status');
-        }
-    }
-
-    /**
      * 驗證任務版本後新增留言並通知負責人。
      *
      * @param  array  $input  此次操作的原始輸入欄位
@@ -440,6 +400,7 @@ class IssueService
             'id' => $this->id(),
             'content' => Fields::markdown($input['content'] ?? null, '留言', 2000, true),
             'author' => $this->workspaceSession['user']['name'],
+            'authorMemberId' => $this->workspaceSession['user']['id'],
             'createdAt' => $this->now(),
         ];
         $issue = [
@@ -450,7 +411,9 @@ class IssueService
         ];
         $this->store->put('issues', $issue['id'], $issue);
         $this->attachments->bindMarkdownReferences(new WorkspaceContext($this->workspaceSession), $issue['projectId'], $issue['id'], $comment['content']);
-        $this->notify($issue, '新留言', $comment['author'].'：'.$comment['content'], $issue['assignee'], 'comment');
+        $this->issueNotifications->emit(new WorkspaceContext($this->workspaceSession), $issue,
+            [['kind' => 'comment', 'subject' => '新留言', 'body' => $comment['author'].'：'.$comment['content']]],
+            $comment['content'], '', [$this->workspaceSession['user']['id']]);
 
         return $issue;
     }

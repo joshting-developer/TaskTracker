@@ -83,7 +83,7 @@ class IssueReadRepository
      */
     private function columns(bool $detail = false): array
     {
-        return ['id', 'workspace_id', 'public_id', 'project_id', 'identifier', 'title', 'type', 'state_id', 'priority', 'assignee_id', 'epic_id', 'parent_issue_id', 'due_date', 'estimate_minutes', 'revision', 'created_at', 'updated_at', ...($detail ? ['description', 'created_by_id', 'start_date', 'end_date'] : [])];
+        return ['id', 'workspace_id', 'public_id', 'project_id', 'identifier', 'title', 'milestone_public_id', 'type', 'state_id', 'priority', 'assignee_id', 'epic_id', 'parent_issue_id', 'due_date', 'estimate_minutes', 'revision', 'created_at', 'updated_at', ...($detail ? ['description', 'created_by_id', 'start_date', 'end_date'] : [])];
     }
 
     /**
@@ -105,7 +105,7 @@ class IssueReadRepository
             $this->boardScope->apply($q, $boardId);
         }
         if ($listOnly) {
-            $q->select(['id', 'workspace_id', 'public_id', 'project_id', 'identifier', 'title', 'type', 'state_id', 'priority', 'assignee_id', 'due_date', 'start_date', 'end_date', 'revision', 'created_at', 'updated_at']);
+            $q->select(['id', 'workspace_id', 'public_id', 'project_id', 'identifier', 'title', 'milestone_public_id', 'type', 'state_id', 'priority', 'assignee_id', 'due_date', 'start_date', 'end_date', 'revision', 'created_at', 'updated_at']);
         } else {
             $this->timeProjection($q, $timeUser, $teamTime);
         }
@@ -243,7 +243,7 @@ class IssueReadRepository
      */
     public function changes(Project $project, string $userId, IssueQueryData $filters, ?string $since, string $until, ?array $after): Collection
     {
-        $q = $this->query($project)->select(['id', 'workspace_id', 'public_id', 'project_id', 'identifier', 'title', 'type', 'state_id', 'priority', 'assignee_id', 'due_date', 'start_date', 'end_date', 'revision', 'created_at', 'updated_at'])
+        $q = $this->query($project)->select(['id', 'workspace_id', 'public_id', 'project_id', 'identifier', 'title', 'milestone_public_id', 'type', 'state_id', 'priority', 'assignee_id', 'due_date', 'start_date', 'end_date', 'revision', 'created_at', 'updated_at'])
             ->with(['tags', 'project:id,public_id', 'status:id,code', 'assignee:id,user_id,disabled_at', 'assignee.user:id,name']);
         $this->applyFilters($q, $userId, $filters);
         $q->where(fn ($q) => $q->where('updated_at', '<=', DatabaseTimes::store($until))->orWhereNull('updated_at'));
@@ -294,7 +294,7 @@ class IssueReadRepository
         $this->applySearch($q, $filters->pagination->search, false);
 
         return $q->orderBy('identifier')->orderBy('public_id')->paginate($filters->pagination->perPage,
-            ['id', 'public_id', 'identifier', 'title', 'type', 'state_id', 'epic_id', 'parent_issue_id'], 'page', $filters->pagination->page);
+            ['id', 'public_id', 'identifier', 'title', 'milestone_public_id', 'type', 'state_id', 'epic_id', 'parent_issue_id'], 'page', $filters->pagination->page);
     }
 
     /**
