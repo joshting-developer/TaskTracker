@@ -42,9 +42,11 @@ docs/redesign/
   assets/           現況截圖、各方案畫面、流程圖
 ```
 
+> 2026-12：Josh 核准 a6 當基準後, option-a／b／c、a2–a5 與 `assets/` 已移除；現行設計稿在 [prototype/](prototype/README.md), Skills 候選清冊移到 [skill-candidates.json](skill-candidates.json)。下方是當時的產出要求。
+
 - 三套方向要真的不同, 不是換顏色或字體；覆蓋範圍相近, 才能公平比較
 - 每套都要有：設計理念、導覽與資訊架構、主要頁面完整畫面、關鍵流程前後對照、Dashboard 與圖表、響應式畫面、功能保留／新增／合併／移除清單、實作成本與風險
-- 畫面圖用 Markdown 相對路徑嵌入, 確認能正常顯示；可以用 `assets/` 下的獨立 HTML 原型搭配瀏覽器截圖, 原型不接產品 API
+- 畫面圖用 Markdown 相對路徑嵌入, 確認能正常顯示；可以用獨立 HTML 原型（現在是 `prototype/`）搭配瀏覽器截圖, 原型不接產品 API
 - 未完成的示意稿要標明, 不能說成完成品
 - 截圖只能出現合成資料, 不放 email、Token 或任何秘密
 
@@ -54,7 +56,7 @@ Josh 選定方案後, 另拆成可驗收的子卡並收進 Epic, 依序實作, �
 
 ## 2026-12-03 設計初稿
 
-[靜態盤點與未驗項](audit.md)、[方案比較](comparison.md)、[A 專案工作台](option-a.md)、[B 交付節奏](option-b.md)、[C 個人決策佇列](option-c.md)。
+[靜態盤點與未驗項](audit.md)、[方案比較](comparison.md)。A 專案工作台、B 交付節奏、C 個人決策佇列三份提案與原型已在 a6 定為基準後移除, 需要時可從 git 歷史找回。
 
 三案各八頁, 已用 file:// 真瀏覽器截 1440／768／390, 共 72 張合成原型圖。它們不是現況截圖；受工作樹禁止啟動服務限制, 全站實際操作與角色驗證尚未完成。新候選 Skills 尚未完成完整依賴／授權審核, 未新增安裝。這批是方向初稿, 尚未達階段四完整驗收, 不代表已核准正式重構。
 
@@ -87,3 +89,40 @@ Josh 偏好方案 A 的整體結構, 但覺得 AI 感太重。下一版只發展
 - KPI 只留有比較基準、能採取行動的；其餘改成清單或直接移除
 - 文案寫給使用者看：拿掉解釋版面的副標、設計稿眉標與重複的免責句；示意資料的標示集中在一處
 - 每頁完成後對照 unslop 的檢查清單逐項確認, 再截圖
+
+## 2026-12 a6 定為基準
+
+Josh 核准 a6 當設計基準。其他版本（option-a／b／c、a2–a5 與舊 `assets/`）已移除, 需要時可從 git 歷史找回；Skills 候選清冊移到 [skill-candidates.json](skill-candidates.json)。
+
+### 目錄
+
+```
+docs/redesign/
+  README.md            本檔：工作說明與進度
+  audit.md             全站盤點、Skills、指標與圖表評估
+  comparison.md        逐頁對照：audit 每一列對應到設計稿畫面與三種寬度截圖
+  skill-candidates.json
+  prototype/           唯一的現行設計稿
+    README.md          設計規範、元件用法、去除 AI 感檢查清單
+    screens.md         畫面清冊、待決問題
+    discussion/        三方審查意見與決議
+    shared/            共用樣式與外框
+    *.html             獨立原型（合成資料, 不接 API）
+    shots/             截圖
+```
+
+### 完成程度
+
+- audit 清冊 32 列都有對應畫面, 共 236 個畫面與狀態, 每個都有 1440／768／390 截圖（[逐頁對照](comparison.md)）
+- 三方討論：兩位 Codex 各自審查全部設計稿, 必修 27 條、建議 11 條, 逐條決議記在 [prototype/discussion/decisions.md](prototype/discussion/decisions.md)；必修全部處理；建議 2 條延後、2 條部分採用, 都寫明理由
+- `node docs/redesign/prototype/capture.mjs` 檢查每張截圖不橫向溢出、沒有 JS 錯誤、不連外部網路, 收合按鈕位置一致
+
+### 尚未驗證
+
+- 原型只用 hash 切換狀態；沒有接 API、沒有真的寄信、存設定或匯出 CSV
+- 全站現況的實際操作與各角色走查（audit「角色、狀態與下一輪實際走查」）仍未執行
+- 需要後端或 Josh 確認的項目列在 [prototype/screens.md](prototype/screens.md)「待決問題」
+
+### 下一步
+
+設計稿到此完成, 正式改版要等 Josh 下指令。開工時依階段六拆成可驗收的子卡, 實作偏離設計稿要先說明並取得同意。

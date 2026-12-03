@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pavenro 設計稿 · 共用元件與狀態</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* 本頁只示範 shared/base.css 的元件與狀態寫法, 不是產品畫面 */
+.kit { padding: 4px 20px 48px; max-width: 880px; }
+.kit .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.kit .banner, .kit .empty { margin-left: 0; margin-right: 0; }
+@media (max-width: 900px) { .kit { padding: 4px 14px 40px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="nav" aria-label="主要選單" data-shell-nav></nav>
+  <div class="main">
+
+    <!-- 表單與按鈕 -->
+    <section class="view" data-view="forms">
+      <div class="ph"><h1>共用元件</h1><div class="act"><button class="btn">取消</button><button class="btn pri">儲存</button></div></div>
+      <div class="kit">
+        <div class="section">
+          <h2>按鈕</h2>
+          <p>一個畫面只有一個主要按鈕；危險操作用紅字, 確認步驟才用紅底</p>
+          <div class="row"><button class="btn pri">建立專案</button><button class="btn">匯出 CSV</button><button class="btn ghost">更多</button><button class="btn" disabled>儲存中…</button><button class="btn danger">封存專案</button><button class="btn danger pri">確認封存</button></div>
+        </div>
+        <div class="section">
+          <h2>欄位</h2>
+          <p>標籤在上, 格式提示在下；錯誤說出哪裡錯、怎麼改</p>
+          <div class="formrow">
+            <div class="field"><label for="f1">專案名稱</label><input id="f1" class="input" value="Pavenro App"></div>
+            <div class="field"><label for="f2">專案代號<span class="opt">建立後不能改</span></label><input id="f2" class="input" value="PV" readonly></div>
+          </div>
+          <div class="formrow">
+            <div class="field"><label for="f3">到期日</label><input id="f3" class="input bad" value="2026/13/01" aria-invalid="true"><span class="err">月份要介於 1 到 12, 例如 2026/12/20</span></div>
+            <div class="field"><label for="f4">預設負責人</label><select id="f4" class="input"><option>不指定</option></select><span class="hint">新卡沒有選負責人時套用</span></div>
+          </div>
+          <div class="field"><label for="f5">說明<span class="opt">選填</span></label><textarea id="f5" class="input">給客戶看的交付範圍與驗收條件</textarea></div>
+          <label class="check"><span class="cb on"></span>封存後保留工時紀錄</label>
+        </div>
+        <div class="section">
+          <h2>狀態標記</h2>
+          <div class="row"><span class="st">待辦</span><span class="st doing">進行中</span><span class="st blocked">受阻</span><span class="st review">待驗收</span><span class="st done">已結案</span><span class="hi">高</span><span class="tag">工時</span><span class="tag t1">Bug</span><span class="due late">逾期 1 天</span><span class="due soon">明天</span><span class="kbd">C</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 頁面狀態：同一個區塊依 #states/<狀態> 切換 -->
+    <section class="view" data-view="states">
+      <div class="ph"><h1>標籤</h1><span class="picker">Pavenro App<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span><div class="act"><button class="btn pri" data-state-hide="readonly forbidden"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">新增標籤</span></button></div></div>
+      <div class="banner" data-state-show="readonly"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>你在這個專案是<b>唯讀成員</b>, 可以查看但不能修改。需要編輯請找專案管理者 周小敏</span></div>
+      <div class="banner warn" data-state-show="conflict"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span><b>陳小晴</b> 在 10:42 改了「Bug」的顏色, 你的修改還沒儲存</span><span class="ops"><button class="btn">看差異</button><button class="btn pri">用最新版重做</button></span></div>
+      <div class="banner bad" data-state-show="error"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>標籤清單載入失敗, 畫面上是 10:30 的資料</span><span class="ops"><button class="btn">重試</button></span></div>
+      <table class="list" data-state-show="default readonly conflict error">
+        <thead><tr><th><span class="cb"></span></th><th>標籤</th><th style="width:100px">使用中</th><th style="width:140px">最後使用</th></tr></thead>
+        <tbody>
+          <tr><td class="c-cb"><span class="cb"></span></td><td class="c-sum"><span class="tag t1">Bug</span></td><td class="c-who">18 張</td><td class="c-due"><span class="due">今天</span></td></tr>
+          <tr><td class="c-cb"><span class="cb"></span></td><td class="c-sum"><span class="tag">工時</span></td><td class="c-who">7 張</td><td class="c-due"><span class="due">12/2</span></td></tr>
+          <tr><td class="c-cb"><span class="cb"></span></td><td class="c-sum"><span class="tag">看板</span></td><td class="c-who">5 張</td><td class="c-due"><span class="due">11/28</span></td></tr>
+          <tr><td class="c-cb"><span class="cb"></span></td><td class="c-sum"><span class="tag">通知</span></td><td class="c-who">4 張</td><td class="c-due"><span class="due">11/20</span></td></tr>
+        </tbody>
+      </table>
+      <div class="skelrows" data-state-show="loading" aria-label="載入中"><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div><div><span class="skel"></span><span class="skel w40"></span><span class="skel"></span><span class="skel w60"></span></div><div><span class="skel"></span><span class="skel w80"></span><span class="skel"></span><span class="skel w40"></span></div></div>
+      <div class="empty" data-state-show="empty"><b>這個專案還沒有標籤</b><p>標籤用來分類卡片, 例如 Bug、客戶回報。建立後可以在清單和看板上篩選</p><div class="ops"><button class="btn pri">新增標籤</button><button class="btn">從其他專案複製</button></div></div>
+      <div class="empty" data-state-show="forbidden"><b>你沒有這個專案的權限</b><p>可能已被移出專案, 或連結來自其他工作空間。之前收到的通知也不再能開啟</p><div class="ops"><a class="btn" href="index.html#home">回到今天</a></div><span class="code">403 · project:PV</span></div>
+    </section>
+
+    <!-- 彈窗 -->
+    <section class="view" data-view="dialog">
+      <div class="ph"><h1>標籤</h1><div class="act"><button class="btn pri"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">新增標籤</span></button></div></div>
+      <div class="scrim">
+        <div class="dialog" role="dialog" aria-labelledby="dlgT">
+          <header><h2 id="dlgT">封存專案「客戶專案・禾田」</h2><button class="ib" aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+          <div class="body">
+            <div class="banner warn"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span>還有 <b>3 張未結案</b>的卡, 封存後會停在目前狀態</span></div>
+            <p class="sub" style="margin:0 0 12px">封存後所有人只能查看, 不能新增卡片、留言或登錄工時。之後可以由擁有者還原</p>
+            <div class="field"><label for="d1">輸入專案代號 HT 確認</label><input id="d1" class="input focus" value="HT"></div>
+          </div>
+          <footer><span class="muted">工時與附件都會保留</span><button class="btn">取消</button><button class="btn danger pri">封存</button></footer>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+<script type="application/json" id="screens">
+[
+  { "id": "forms", "hash": "forms" },
+  { "id": "states", "hash": "states" },
+  { "id": "states-empty", "hash": "states/empty" },
+  { "id": "states-loading", "hash": "states/loading" },
+  { "id": "states-error", "hash": "states/error" },
+  { "id": "states-conflict", "hash": "states/conflict" },
+  { "id": "states-forbidden", "hash": "states/forbidden" },
+  { "id": "states-readonly", "hash": "states/readonly" },
+  { "id": "dialog", "hash": "dialog" }
+]
+</script>
+<script src="shared/shell.js"></script>
+<script>
+Shell.init({ defaultView: 'forms', navOf: { states: 'projects', dialog: 'projects' } });
+</script>
+</body>
+</html>

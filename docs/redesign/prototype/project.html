@@ -1,0 +1,3453 @@
+<!doctype html>
+<!--  建議提升為共用：響應式資料列、設定分類選單、卡片欄位面板、日期清單、彈窗焦點管理。  -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pavenro · 專案工作台</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>/* 建議提升為共用：響應式資料列、設定分類選單、卡片欄位面板、日期清單、彈窗焦點管理。 */
+.content{padding:4px 20px 40px;min-width:0}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 16px}.toolbar .input{width:auto;max-width:100%}.rows{border-top:1px solid var(--line)}.r{display:grid;grid-template-columns:minmax(0,1fr) 160px 150px;gap:16px;align-items:center;min-height:46px;border-bottom:1px solid var(--line);padding:8px 0}.r small{display:block;color:var(--ink-3);font-size:12px}.r a{color:var(--link)}.r .ops{display:flex;gap:8px;flex-wrap:wrap}.layout{display:grid;grid-template-columns:172px minmax(0,1fr);gap:24px}.categories{display:flex;flex-direction:column;gap:4px}.categories a{padding:6px 8px;color:var(--ink-2)}.categories a.on{background:var(--sel);color:var(--ink)}h2{font-size:15px;font-weight:600}h3{font-size:14px;font-weight:600}.issue-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:32px}.issue-layout>article>h2{font-size:22px}.field .input{font-weight:400}.field label{display:grid;gap:4px}.issue-layout .section h2{font-size:15px}.facts{background:var(--panel);padding:16px;align-self:start}.facts dl{display:grid;grid-template-columns:76px 1fr;gap:12px;margin:0}.facts dd{margin:0}.facts dt{color:var(--ink-2)}.event{color:var(--ink-3);font-size:12px;padding:12px 0}.comment{border-top:1px solid var(--line);padding:16px 0}.settingform{max-width:760px}.dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-left:1px solid var(--line);border-top:1px solid var(--line)}.day{min-height:96px;padding:8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12px}.day b{display:block;font-weight:500}.day a{display:block;margin-top:8px;background:var(--sel);color:var(--link);padding:4px}.gantt{display:grid;grid-template-columns:240px repeat(5,1fr);gap:0;border-top:1px solid var(--line)}.gantt>div{padding:12px 8px;border-bottom:1px solid var(--line);font-size:13px}.bar{background:var(--sel);border-left:3px solid var(--link);padding:4px}.mobile-dates{display:none}.dialog .field{max-width:none}.dialog footer{flex-wrap:wrap}.ph .crumbs{max-width:320px}.feedback{color:var(--link);font-size:13px;min-height:20px}.r input[type=checkbox]{accent-color:var(--link)}button:focus-visible,a:focus-visible{outline:2px solid var(--link);outline-offset:2px}body[data-state=readonly] .editable{opacity:.8}body[data-state=readonly] .editable input,body[data-state=readonly] .editable select{background:var(--panel)}
+@media(max-width:900px){.content{padding:4px 14px 32px}.issue-layout{grid-template-columns:minmax(0,1fr)}.facts{grid-row:1}.facts dl{grid-template-columns:88px 1fr 88px 1fr}.layout{grid-template-columns:minmax(0,1fr)}.categories{flex-direction:row;flex-wrap:wrap;gap:0}.categories a{padding:6px 8px}.gantt{grid-template-columns:190px repeat(5,1fr)}}
+@media(max-width:560px){.r{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}.r>:nth-child(3){grid-column:1/-1}.facts dl{grid-template-columns:88px 1fr}.dates,.gantt{display:none}.mobile-dates{display:block}.ph{gap:6px}.ph .crumbs{max-width:190px}.ph .tools{margin-left:auto;padding-left:0;border:0}.ph .act{margin-left:auto}.ph .act .btn:not(.pri){display:inline-flex}.day{min-height:72px}.toolbar{gap:8px}.banner .ops{margin-left:0}.r small{white-space:normal}.content .formrow{grid-template-columns:1fr}}
+.scopeline{margin:8px 0 12px;padding:8px 12px;border-radius:6px;background:#f3f6fd;font-size:13px;color:var(--ink-2)}.scopeline b{color:var(--ink)}.wipcols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:760px}.wipcols label{display:grid;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:13px}.wipcols .input{height:28px}.seg a{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:5px;font-size:13px;color:var(--ink-2)}body:not([data-state^="manual"]) .seg a.m-auto,body[data-state^="manual"] .seg a.m-manual{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.1)}[data-view="boardcfg"] .seg{margin-bottom:12px}
+@media(max-width:900px){.wipcols{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){.wipcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="nav" aria-label="主要選單" data-shell-nav>
+</nav>
+<main class="main">
+<section class="view" data-view="projects">
+<div class="ph">
+<h1>專案</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+<a class="btn " href="#projects/create">建立專案</a>
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 把「官網與文件」改名為「官網與說明文件」。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#projects/diff">看差異</a>
+<a class="btn " href="#projects">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">名稱：最新版「官網與說明文件」｜你的草稿「官網 2027」 <a class="btn " href="#projects/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>專案更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#projects">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>還沒有加入任何專案</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#projects">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="toolbar">
+<input class="input" aria-label="搜尋專案" placeholder="搜尋名稱或代號">
+<label>
+<input type="checkbox" checked> 包含已封存</label>
+</div>
+<div class="rows">
+<div class="r">
+<div>
+<a href="index.html#list">
+<b>Pavenro App</b>
+</a>
+<small>PV · 任務管理平台</small>
+</div>
+<div>23 張未結案 · 5 位成員</div>
+<div>
+<a class="btn " href="#boards">看板</a>
+</div>
+</div>
+<div class="r">
+<div>
+<a href="index.html#list">官網與文件</a>
+<small>WEB · 品牌與使用說明</small>
+</div>
+<div>8 張未結案 · 3 位成員</div>
+<div>
+<a class="btn " href="#settings">專案設定</a>
+</div>
+</div>
+<div class="r">
+<div>
+<a href="#boards/readonly">客戶專案・禾田</a>
+<small>HT · 已封存 · 唯讀</small>
+</div>
+<div>12 / 12 張已結案</div>
+<div>
+<a class="btn " href="#boards/readonly">查看</a>
+</div>
+</div>
+</div>
+</div>
+<div class="scrim" data-state-show="create">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="建立專案">
+<header>
+<h2>建立專案</h2>
+<a class="ib" href="#projects" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="field">
+<label>專案名稱<input class="input" value="十二月交付">
+</label>
+</div>
+<div class="field">
+<label>代號<input class="input" value="DEC">
+</label>
+</div>
+<div class="field">
+<label>說明<textarea class="input" >
+</textarea>
+</label>
+</div>
+</div>
+<footer>
+<a class="btn " href="#projects">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">建立</button>
+</footer>
+</div>
+</div>
+</section>
+<section class="view" data-view="boards">
+<div class="ph">
+<h1>看板</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+<a class="btn " href="#boardcfg">新增看板</a>
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 封存了看板「12 月協作版」。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#boards/diff">看差異</a>
+<a class="btn " href="#boards">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">狀態：最新版 已封存｜你的草稿 改名為「12 月交付」 <a class="btn " href="#boards/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>看板更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#boards">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有看板</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#boards">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="rows">
+<div class="r">
+<div>
+<a href="index.html#board">產品開發</a>
+<small>自動收錄 · 全部 Task 與 Bug</small>
+</div>
+<div>13 / 23 張已結案</div>
+<div>
+<a class="btn " href="#boardcfg">設定</a>
+</div>
+</div>
+<div class="r">
+<div>
+<a href="index.html#board">十二月交付</a>
+<small>手動收錄 · 含 Epic 子卡</small>
+</div>
+<div>3 / 8 張已結案</div>
+<div>
+<a class="btn " href="#boardcfg">設定</a>
+</div>
+</div>
+<div class="r">
+<div>上季維護<small>已封存 · 唯讀</small>
+</div>
+<div>8 / 8 張已結案</div>
+<div>
+<a class="btn " href="index.html#board/readonly">查看</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="view" data-view="boardcfg">
+<div class="ph">
+<h1>看板設定</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">儲存</button>
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 把每人 WIP 上限從 2 改成 3。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#boardcfg/diff">看差異</a>
+<a class="btn " href="#boardcfg">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">每人上限：最新版 3｜你的草稿 2。收錄條件兩邊相同, 會保留 <a class="btn " href="#boardcfg/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>看板設定更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#boardcfg">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有看板設定</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#boardcfg">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="editable">
+<div class="section">
+<h2>收錄設定</h2>
+<p class="sub">設定哪些卡會出現在「Pavenro App · 預設看板」</p>
+<div class="seg" role="group" aria-label="收錄方式"><a href="#boardcfg" class="m-auto">符合條件自動收錄</a><a href="#boardcfg/manual" class="m-manual">我自己挑</a></div>
+<div data-state-hide="manual manual-empty">
+<div class="formrow">
+<div class="field"><label for="bc1">專案</label><select id="bc1" class="input"><option>Pavenro App</option></select></div>
+<div class="field"><label for="bc2">里程碑</label><select id="bc2" class="input"><option>12 月協作版</option><option>不限</option></select></div>
+</div>
+<div class="formrow">
+<div class="field"><label for="bc3">卡片類型</label><select id="bc3" class="input"><option>所有類型</option><option>Task、Bug</option></select></div>
+<div class="field"><label for="bc4">標籤</label><select id="bc4" class="input"><option>不限</option><option>Bug</option></select></div>
+</div>
+<div class="field"><label for="bc5">Epic 子卡</label><select id="bc5" class="input"><option>展開並去重</option><option>不展開</option></select></div>
+<p class="scopeline">這個看板顯示 <b>Pavenro App</b> 裡、里程碑是 <b>12 月協作版</b> 的卡 · 符合 23 張, 另外手動加入 1 張, 共 24 張</p>
+<details>
+<summary>例外：手動加入 1 張 · 排除 0 張</summary>
+<div class="rows"><div class="r"><span>PV-125 範本管理頁的空白狀態文案</span><span class="meta">手動加入 · 不在 12 月協作版</span><button class="btn">移除</button></div></div>
+<p class="sub">在看板上把卡拖出去, 也會加到排除</p>
+</details>
+</div>
+<div data-state-show="manual manual-empty">
+<div class="field"><label for="bc6">搜尋卡片</label><input id="bc6" class="input" value="匯出" data-state-show="manual"><input class="input" value="甘特 手機" data-state-show="manual-empty"></div>
+<div class="rows" data-state-show="manual">
+<div class="r"><span><b>PV-104</b> 工時 CSV 匯出加總與分析畫面對帳</span><span class="meta">進行中 · 陳小晴</span><button class="btn">已加入</button></div>
+<div class="r"><span><b>PV-105</b> 匯出按鈕在未套用篩選時停用</span><span class="meta">已結案 · 陳小晴</span><button class="btn">加入</button></div>
+<div class="r"><span><b>PV-131</b> 看板 CSV 匯出保留泳道分組</span><span class="meta">待辦 · 未指派</span><button class="btn">加入</button></div>
+</div>
+<div class="empty" data-state-show="manual-empty" style="padding:16px 0"><b>找不到「甘特 手機」</b><p>只搜尋 Pavenro App 的卡。試試卡號, 例如 PV-124</p></div>
+<p class="scopeline">已挑 <b>6 張</b>：PV-104、PV-109、PV-112、PV-115、PV-118、PV-121 <a class="tlink" href="#boardcfg/manual">全部清除</a></p>
+</div>
+</div>
+<div class="section">
+<h2>欄位與 WIP</h2>
+<p class="sub">欄位跟著專案狀態。WIP 是每位負責人手上未完成的卡數, 以完整看板計算, 不受篩選影響；超過只提醒, 不擋移動</p>
+<div class="formrow">
+<div class="field"><label for="bw1">每位負責人同時處理上限</label><input id="bw1" class="input" value="2"><span class="hint">待辦與已結案的卡不算；留空代表不設上限</span></div>
+<div class="field"><label for="bw2">已結案只顯示最近</label><input id="bw2" class="input" value="14"><span class="hint">天</span></div>
+</div>
+<p class="sub">目前：王小宇 3 / 2 超過；其他人都在上限內</p>
+</div>
+<div class="section">
+<h2>顯示設定</h2>
+<p class="sub">只影響這個看板怎麼排, 不改卡片本身</p>
+<div class="formrow">
+<div class="field"><label for="bd1">泳道</label><select id="bd1" class="input"><option>不分泳道</option><option>依負責人</option><option>依優先度</option><option>依父卡</option></select><span class="hint">分泳道只改顯示, 不改派</span></div>
+<div class="field"><label for="bd2">卡片上顯示</label><select id="bd2" class="input"><option>負責人、到期日、標籤</option><option>負責人、到期日</option></select></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="view" data-view="issue-full">
+<div class="ph">
+<h1>卡片</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+<a class="btn " href="#issue-full/edit">編輯</a>
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 把到期日從 12/3 改成 12/5。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#issue-full/diff">看差異</a>
+<a class="btn " href="#issue-full">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">到期日：最新版 12/5｜你的草稿 12/4。描述只有你改過, 會保留 <a class="btn " href="#issue-full/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>卡片更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#issue-full">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你目前無法查看這張卡片</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有卡片</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#issue-full">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="issue-layout">
+<article>
+<a class="id" href="index.html#board">PV-42 · 返回產品開發看板</a>
+<h2>補上每週工時匯出的日期範圍</h2>
+<p>匯出內容應與畫面套用的期間一致, 檔名包含工作日範圍</p>
+<h3>驗收條件</h3>
+<label class="check">
+<input type="checkbox" checked> CSV 包含起訖日期</label>
+<label class="check">
+<input type="checkbox"> 未套用條件時不能匯出</label>
+<div class="section">
+<h2>子卡與關聯</h2>
+<div class="rows">
+<div class="r">
+<div>
+<a class="id" href="#issue-full">PV-43</a> 日期欄位驗證</div>
+<div>Task · 待辦</div>
+<div>預估 2 小時</div>
+</div>
+</div>
+<a class="btn " href="#create">新增子卡</a>
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">連結卡片</button>
+</div>
+<div class="section">
+<h2>附件</h2>
+<div class="rows">
+<div class="r">
+<div>匯出欄位規格.pdf</div>
+<div>240 KB · 王小宇</div>
+<div>
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">下載</button>
+</div>
+</div>
+</div>
+<span data-state-hide="readonly">
+<a class="btn " href="#issue-full/attach">新增附件</a>
+</span>
+</div>
+<div class="section">
+<h2>工時</h2>
+<p>實際 3 小時 / 預估 5 小時 · 有效紀錄, 不含已作廢</p>
+<div class="rows">
+<div class="r">
+<div>12/03 王小宇</div>
+<div>120 分鐘 · 日期驗證</div>
+<div>
+<a class="btn " href="#issue-full/time">編輯本人工時</a>
+</div>
+</div>
+<div class="r">
+<div>12/02 陳小晴</div>
+<div>60 分鐘 · 規格確認</div>
+<div>僅供查看</div>
+</div>
+</div>
+<span data-state-hide="readonly">
+<a class="btn " href="#issue-full/time">登錄工時</a>
+</span>
+</div>
+<div class="section">
+<h2>活動</h2>
+<div class="event">陳小晴 · 今天 10:42 · 狀態從待辦改為進行中</div>
+<div class="comment">
+<b>陳小晴</b> <span class="muted">今天 10:44</span>
+<p>
+<span class="mention">@王小宇</span> 跨月範圍也請一起確認</p>
+</div>
+<div class="editable">
+<div class="field">
+<label>留言 · 支援 Markdown 與 @提及<textarea class="input" >跨月的日期案例已補上</textarea>
+</label>
+</div>
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">送出留言</button>
+</div>
+</div>
+</article>
+<aside class="facts editable">
+<dl>
+<dt>類型</dt>
+<dd>Task</dd>
+<dt>狀態</dt>
+<dd>
+<span class="st doing">進行中</span>
+</dd>
+<dt>負責人</dt>
+<dd>王小宇</dd>
+<dt>優先度</dt>
+<dd>一般</dd>
+<dt>父卡</dt>
+<dd>
+<a href="#issue-full">PV-30 工時報表</a>
+</dd>
+<dt>開始</dt>
+<dd>2026/12/02</dd>
+<dt>到期</dt>
+<dd>2026/12/07</dd>
+<dt>標籤</dt>
+<dd>
+<span class="tag">工時</span>
+</dd>
+<dt>里程碑</dt>
+<dd>
+<a href="#settings-milestones">十二月交付</a>
+</dd>
+<dt>追蹤者</dt>
+<dd>王小宇、陳小晴</dd>
+</dl>
+<div class="toolbar">
+<a class="btn " href="#issue-full/edit">編輯欄位</a>
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">追蹤</button>
+<a class="btn " href="#create">複製卡片</a>
+<a class="btn " href="#issue-full/delete">刪除</a>
+</div>
+</aside>
+</div>
+</div>
+<div class="scrim" data-state-show="attach">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="新增附件">
+<header>
+<h2>新增附件</h2>
+<a class="ib" href="#issue-full" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<label class="field">選擇檔案<input type="file" class="input">
+</label>
+<p>上傳前會檢查專案允許的格式與檔案大小</p>
+<p>匯出欄位規格.pdf · 240 KB</p>
+</div>
+<footer>
+<a class="btn " href="#issue-full">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">上傳</button>
+</footer>
+</div>
+</div>
+<div class="scrim" data-state-show="attach-error">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="附件無法上傳">
+<header>
+<h2>附件無法上傳</h2>
+<a class="ib" href="#issue-full" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="banner bad">檔案超過此專案限制, 請選擇較小的檔案；原附件不受影響</div>
+<input type="file" aria-label="重新選擇附件">
+</div>
+<footer>
+<a class="btn " href="#issue-full">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">重新上傳</button>
+</footer>
+</div>
+</div>
+<div class="scrim" data-state-show="uploading">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="上傳附件">
+<header>
+<h2>上傳附件</h2>
+<a class="ib" href="#issue-full" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<p>匯出欄位規格.pdf · 已上傳 120 / 240 KB</p>
+<progress value="50" max="100" aria-label="上傳進度">50%</progress>
+</div>
+<footer>
+<a class="btn " href="#issue-full">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">取消上傳</button>
+</footer>
+</div>
+</div>
+<div class="scrim" data-state-show="time">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="登錄本人工時">
+<header>
+<h2>登錄本人工時</h2>
+<a class="ib" href="#issue-full" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="field">
+<label>工作日 · Asia/Taipei<input class="input" value="2026-12-03">
+</label>
+</div>
+<div class="field">
+<label>分鐘<input class="input" value="120">
+</label>
+</div>
+<div class="field">
+<label>內容<input class="input" value="日期範圍驗證">
+</label>
+</div>
+<p class="sub">只能修改本人有效工時；每日合計最多 24 小時。Epic 可直接填報</p>
+</div>
+<footer>
+<a class="btn " href="#issue-full">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">儲存</button>
+</footer>
+</div>
+</div>
+<div class="scrim" data-state-show="time-error">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="工時欄位有誤">
+<header>
+<h2>工時欄位有誤</h2>
+<a class="ib" href="#issue-full" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="field">
+<label>工作日<input class="input" value="2026-12-03">
+</label>
+</div>
+<div class="field">
+<label>分鐘<input class="input" value="1500">
+</label>
+</div>
+<p class="err">當日合計超過 1440 分鐘, 請減少分鐘數</p>
+</div>
+<footer>
+<a class="btn " href="#issue-full">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">重試</button>
+</footer>
+</div>
+</div>
+<div class="scrim" data-state-show="time-conflict">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="工時版本衝突">
+<header>
+<h2>工時版本衝突</h2>
+<a class="ib" href="#issue-full" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="banner warn">12/2 PV-104 的工時：你在另一個分頁改成 <b>90 分鐘</b>（10:41）, 這裡的草稿是 <b>120 分鐘</b>。兩筆都沒有送出前不會覆蓋</div>
+<div class="field">
+<label>草稿分鐘<input class="input" value="120">
+</label>
+</div>
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">查看最新版</button>
+</div>
+<footer>
+<a class="btn " href="#issue-full">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">以最新版重做</button>
+</footer>
+</div>
+</div>
+<div class="scrim" data-state-show="edit">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="編輯卡片">
+<header>
+<h2>編輯卡片</h2>
+<a class="ib" href="#issue-full" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="field">
+<label>標題<input class="input" value="補上每週工時匯出的日期範圍">
+</label>
+</div>
+<div class="field">
+<label>狀態<select class="input">
+<option>進行中</option>
+<option>待辦</option>
+<option>待驗收</option>
+<option>已結案</option>
+</select>
+</label>
+</div>
+<div class="field">
+<label>類型<select class="input">
+<option>Task</option>
+<option>Bug</option>
+<option>Epic</option>
+</select>
+</label>
+</div>
+<div class="field">
+<label>負責人<input class="input" value="王小宇">
+</label>
+</div>
+<div class="field">
+<label>標籤<input class="input" value="工時">
+</label>
+</div>
+<div class="field">
+<label>父卡<input class="input" value="PV-30">
+</label>
+</div>
+<div class="field">
+<label>計畫起訖<input class="input" value="2026/12/02–12/07">
+</label>
+</div>
+<div class="field">
+<label>到期日<input class="input" value="2026/12/07">
+</label>
+</div>
+<div class="field">
+<label>預估（小時）<input class="input" value="5">
+</label>
+</div>
+<div class="field">
+<label>里程碑<select class="input">
+<option>十二月交付</option>
+<option>無</option>
+</select>
+</label>
+</div>
+</div>
+<footer>
+<a class="btn " href="#issue-full">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">儲存</button>
+</footer>
+</div>
+</div>
+<div class="scrim" data-state-show="delete">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="刪除卡片">
+<header>
+<h2>刪除卡片</h2>
+<a class="ib" href="#issue-full" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<p>將刪除 PV-42, 請確認關聯卡片與工時處理方式</p>
+<div class="field">
+<label>輸入卡號確認<input class="input" value="">
+</label>
+</div>
+</div>
+<footer>
+<a class="btn " href="#issue-full">取消</a>
+<button class="btn pri danger" data-feedback="已保留變更, 可繼續檢視設計">刪除</button>
+</footer>
+</div>
+</div>
+</section>
+<section class="view" data-view="create">
+<div class="ph">
+<h1>新增卡片</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">建立卡片</button>
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 更新了範本「Bug 回報」。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#create/diff">看差異</a>
+<a class="btn " href="#create">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">預填步驟：最新版 4 步｜你帶入的 3 步。你已填的標題與負責人保留 <a class="btn " href="#create/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>新增卡片更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#create">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有新增卡片</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#create">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="editable settingform">
+<div class="field">
+<label>標題<input class="input" value="補上每週工時匯出的日期範圍">
+</label>
+</div>
+<div class="field">
+<label>範本<select class="input">
+<option>不套用</option>
+<option>Bug 回報</option>
+<option>功能開發</option>
+</select>
+</label>
+</div>
+<a class="btn " href="#create/applied">套用範本並保留已填欄位</a>
+<div class="banner info" data-state-show="applied">已保留標題與負責人, 只補上空白的描述與標籤</div>
+<div class="field">
+<label>描述<textarea class="input" >重現步驟：
+預期結果：
+實際結果：</textarea>
+</label>
+</div>
+<div class="field">
+<label>類型<select class="input">
+<option>Task</option>
+<option>Bug</option>
+<option>Epic</option>
+</select>
+</label>
+</div>
+<div class="field">
+<label>負責人<select class="input">
+<option>王小宇</option>
+<option>未指派</option>
+</select>
+</label>
+</div>
+<div class="field">
+<label>預估工時（小時）<input class="input" value="5">
+</label>
+</div>
+</div>
+</div>
+</section>
+<section class="view" data-view="settings">
+<div class="ph">
+<h1>一般</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">儲存</button>
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 把專案說明改成「Pavenro 主產品」。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#settings/diff">看差異</a>
+<a class="btn " href="#settings">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">說明：最新版「Pavenro 主產品」｜你的草稿「Pavenro App 與 API」 <a class="btn " href="#settings/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>一般更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#settings">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有一般</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#settings">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="layout">
+<nav class="categories" aria-label="專案設定分類">
+<a class="on" href="#settings">一般</a>
+<a class="" href="#settings-statuses">狀態</a>
+<a class="" href="#settings-templates">範本</a>
+<a class="" href="#settings-notify">通知</a>
+<a class="" href="#settings-milestones">里程碑</a>
+<a class="" href="#members">成員</a>
+<a class="" href="#tags">標籤</a>
+<a class="" href="#settings-archive">封存</a>
+</nav>
+<div class="settingform editable">
+<div class="field">
+<label>專案名稱<input class="input" value="Pavenro App">
+</label>
+</div>
+<div class="field">
+<label>代號 · 建立後不可變更<input class="input" value="PV">
+</label>
+</div>
+<div class="field">
+<label>說明<textarea class="input" >任務與工時管理</textarea>
+</label>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="view" data-view="settings-statuses">
+<div class="ph">
+<h1>狀態</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">儲存</button>
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 新增狀態「待部署」並排在待驗收後。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#settings-statuses/diff">看差異</a>
+<a class="btn " href="#settings-statuses">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">狀態順序：最新版 待驗收 → 待部署 → 已結案｜你的草稿 把「受阻」改名為「卡住」 <a class="btn " href="#settings-statuses/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>狀態更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#settings-statuses">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有狀態</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#settings-statuses">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="layout">
+<nav class="categories" aria-label="專案設定分類">
+<a class="" href="#settings">一般</a>
+<a class="on" href="#settings-statuses">狀態</a>
+<a class="" href="#settings-templates">範本</a>
+<a class="" href="#settings-notify">通知</a>
+<a class="" href="#settings-milestones">里程碑</a>
+<a class="" href="#members">成員</a>
+<a class="" href="#tags">標籤</a>
+<a class="" href="#settings-archive">封存</a>
+</nav>
+<div class="settingform editable">
+<div class="rows">
+<div class="r">
+<div>待辦 · open</div>
+<div>必要狀態 · 不可刪除</div>
+<div>
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">調整順序</button>
+</div>
+</div>
+<div class="r">
+<div>進行中 · inprogress</div>
+<div>未結案</div>
+<div>
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">編輯</button>
+</div>
+</div>
+<div class="r">
+<div>待驗收 · review</div>
+<div>未結案</div>
+<div>
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">編輯</button>
+</div>
+</div>
+<div class="r">
+<div>已結案 · closed</div>
+<div>只有此狀態計入結案</div>
+<div>
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">調整順序</button>
+</div>
+</div>
+</div>
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">新增狀態</button>
+</div>
+</div>
+</div>
+</section>
+<section class="view" data-view="settings-templates">
+<div class="ph">
+<h1>範本</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">儲存</button>
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 改了範本「Bug 回報」的預設標籤。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#settings-templates/diff">看差異</a>
+<a class="btn " href="#settings-templates">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">預設標籤：最新版 Bug、客戶回報｜你的草稿 Bug <a class="btn " href="#settings-templates/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>範本更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#settings-templates">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有範本</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#settings-templates">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="layout">
+<nav class="categories" aria-label="專案設定分類">
+<a class="" href="#settings">一般</a>
+<a class="" href="#settings-statuses">狀態</a>
+<a class="on" href="#settings-templates">範本</a>
+<a class="" href="#settings-notify">通知</a>
+<a class="" href="#settings-milestones">里程碑</a>
+<a class="" href="#members">成員</a>
+<a class="" href="#tags">標籤</a>
+<a class="" href="#settings-archive">封存</a>
+</nav>
+<div class="settingform editable">
+<div class="rows">
+<div class="r">
+<div>Bug 回報<small>Bug · 標籤 Bug · 預填重現步驟</small>
+</div>
+<div>陳小晴 · 12/02</div>
+<div>
+<a class="btn " href="#settings-templates/edit">編輯</a>
+</div>
+</div>
+<div class="r">
+<div>功能開發<small>Task · 驗收條件</small>
+</div>
+<div>王小宇 · 12/01</div>
+<div>
+<a class="btn " href="#settings-templates/edit">編輯</a>
+</div>
+</div>
+</div>
+<a class="btn " href="#settings-templates/edit">新增範本</a>
+</div>
+</div>
+</div>
+<div class="scrim" data-state-show="edit">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="編輯範本">
+<header>
+<h2>編輯範本</h2>
+<a class="ib" href="#settings-templates" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="field">
+<label>名稱<input class="input" value="Bug 回報">
+</label>
+</div>
+<div class="field">
+<label>預填標題<input class="input" value="">
+</label>
+</div>
+<div class="field">
+<label>描述<textarea class="input" >重現步驟：</textarea>
+</label>
+</div>
+<div class="field">
+<label>類型<select class="input">
+<option>Bug</option>
+<option>Task</option>
+<option>Epic</option>
+</select>
+</label>
+</div>
+<div class="field">
+<label>預設負責人<input class="input" value="未指派">
+</label>
+</div>
+<div class="field">
+<label>標籤<input class="input" value="Bug">
+</label>
+</div>
+<p class="sub">已刪標籤「舊版」無法套用, 請移除後再儲存</p>
+</div>
+<footer>
+<a class="btn " href="#settings-templates">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">儲存</button>
+</footer>
+</div>
+</div>
+</section>
+<section class="view" data-view="settings-notify">
+<div class="ph">
+<h1>通知</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">儲存</button>
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 關閉了「狀態變更」通知。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#settings-notify/diff">看差異</a>
+<a class="btn " href="#settings-notify">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">狀態變更：最新版 關｜你的草稿 開 <a class="btn " href="#settings-notify/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>通知更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#settings-notify">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有通知</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#settings-notify">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="layout">
+<nav class="categories" aria-label="專案設定分類">
+<a class="" href="#settings">一般</a>
+<a class="" href="#settings-statuses">狀態</a>
+<a class="" href="#settings-templates">範本</a>
+<a class="on" href="#settings-notify">通知</a>
+<a class="" href="#settings-milestones">里程碑</a>
+<a class="" href="#members">成員</a>
+<a class="" href="#tags">標籤</a>
+<a class="" href="#settings-archive">封存</a>
+</nav>
+<div class="settingform editable">
+<div class="field">
+<label>寄送方式<select class="input">
+<option>依成員個人偏好</option>
+<option>只寄送指派與提及</option>
+</select>
+</label>
+</div>
+<label class="check">
+<input type="checkbox" checked> 卡片指派變更</label>
+<label class="check">
+<input type="checkbox" checked> 留言提及與狀態變更</label>
+<p class="sub">通知只寄給有權查看卡片的有效成員</p>
+<a class="btn " href="#notify-log">查看通知紀錄</a>
+</div>
+</div>
+</div>
+</section>
+<section class="view" data-view="settings-milestones">
+<div class="ph">
+<h1>里程碑</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">儲存</button>
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 把「12 月協作版」目標日改成 12/22。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#settings-milestones/diff">看差異</a>
+<a class="btn " href="#settings-milestones">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">目標日：最新版 12/22｜你的草稿 12/20 <a class="btn " href="#settings-milestones/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>里程碑更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#settings-milestones">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有里程碑</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#settings-milestones">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="layout">
+<nav class="categories" aria-label="專案設定分類">
+<a class="" href="#settings">一般</a>
+<a class="" href="#settings-statuses">狀態</a>
+<a class="" href="#settings-templates">範本</a>
+<a class="" href="#settings-notify">通知</a>
+<a class="on" href="#settings-milestones">里程碑</a>
+<a class="" href="#members">成員</a>
+<a class="" href="#tags">標籤</a>
+<a class="" href="#settings-archive">封存</a>
+</nav>
+<div class="settingform editable">
+<div class="rows">
+<div class="r">
+<div>十二月交付<small>目標 2026/12/20</small>
+</div>
+<div>13 / 23 張已結案 · 57%</div>
+<div>
+<a class="btn " href="#settings-milestones/edit">編輯</a>
+</div>
+</div>
+<div class="r">
+<div>官網上線<small>目標 2026/12/28</small>
+</div>
+<div>0 / 0 張 · 無卡片</div>
+<div>
+<a class="btn " href="#settings-milestones/edit">編輯</a>
+</div>
+</div>
+</div>
+<p class="sub">進度＝closed 卡數 / 總卡數；Epic 與子卡各計一次, 無卡為 0</p>
+<a class="btn " href="#settings-milestones/edit">新增里程碑</a>
+</div>
+</div>
+</div>
+<div class="scrim" data-state-show="edit">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="編輯里程碑">
+<header>
+<h2>編輯里程碑</h2>
+<a class="ib" href="#settings-milestones" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="field">
+<label>名稱<input class="input" value="十二月交付">
+</label>
+</div>
+<div class="field">
+<label>目標日<input class="input" value="2026-12-20">
+</label>
+</div>
+<div class="field">
+<label>說明<textarea class="input" >工時匯出與跨月日期驗證</textarea>
+</label>
+</div>
+</div>
+<footer>
+<a class="btn " href="#settings-milestones">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">儲存</button>
+</footer>
+</div>
+</div>
+</section>
+<section class="view" data-view="settings-archive">
+<div class="ph">
+<h1>封存</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 已封存這個專案。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#settings-archive/diff">看差異</a>
+<a class="btn " href="#settings-archive">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">專案狀態：最新版 已封存｜你準備的操作：封存, 不需要再做 <a class="btn " href="#settings-archive/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>封存更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#settings-archive">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有封存</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#settings-archive">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="layout">
+<nav class="categories" aria-label="專案設定分類">
+<a class="" href="#settings">一般</a>
+<a class="" href="#settings-statuses">狀態</a>
+<a class="" href="#settings-templates">範本</a>
+<a class="" href="#settings-notify">通知</a>
+<a class="" href="#settings-milestones">里程碑</a>
+<a class="" href="#members">成員</a>
+<a class="" href="#tags">標籤</a>
+<a class="on" href="#settings-archive">封存</a>
+</nav>
+<div class="settingform editable">
+<p>封存後停止新增與編輯卡片、留言、附件及工時, 歷史資料保留</p>
+<p>目前 23 張卡中有 10 張未結案</p>
+<span data-state-hide="readonly">
+<a class="btn danger" href="#settings-archive/confirm">封存專案</a>
+</span>
+<span data-state-show="readonly">
+<a class="btn " href="#settings-archive/restore">還原專案</a>
+</span>
+</div>
+</div>
+</div>
+<div class="scrim" data-state-show="confirm">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="封存 Pavenro App">
+<header>
+<h2>封存 Pavenro App</h2>
+<a class="ib" href="#settings-archive" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<p>還有 10 張未結案卡片, 封存後所有人只能查看, 工時與附件保留</p>
+<div class="field">
+<label>輸入專案代號 PV 確認<input class="input" value="">
+</label>
+</div>
+</div>
+<footer>
+<a class="btn " href="#settings-archive">取消</a>
+<button class="btn pri danger" data-feedback="已保留變更, 可繼續檢視設計">確認封存</button>
+</footer>
+</div>
+</div>
+<div class="scrim" data-state-show="restore">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="還原 Pavenro App">
+<header>
+<h2>還原 Pavenro App</h2>
+<a class="ib" href="#settings-archive" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<p>還原後恢復原有成員權限與編輯能力, 卡片維持封存前狀態</p>
+</div>
+<footer>
+<a class="btn " href="#settings-archive">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">還原</button>
+</footer>
+</div>
+</div>
+</section>
+<section class="view" data-view="members">
+<div class="ph">
+<h1>專案成員</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+<a class="btn " href="#members/invite">加入成員</a>
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 把 林小安 改成專案管理者。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#members/diff">看差異</a>
+<a class="btn " href="#members">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">林小安 的專案角色：最新版 管理者｜你的草稿 唯讀成員 <a class="btn " href="#members/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>專案成員更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#members">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有專案成員</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#members">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="layout">
+<nav class="categories" aria-label="專案設定分類">
+<a class="" href="#settings">一般</a>
+<a class="" href="#settings-statuses">狀態</a>
+<a class="" href="#settings-templates">範本</a>
+<a class="" href="#settings-notify">通知</a>
+<a class="" href="#settings-milestones">里程碑</a>
+<a class="on" href="#members">成員</a>
+<a class="" href="#tags">標籤</a>
+<a class="" href="#settings-archive">封存</a>
+</nav>
+<div class="settingform editable">
+<p class="sub">專案角色決定此專案的操作；工作空間角色另行管理</p>
+<div class="rows">
+<div class="r">
+<div>王小宇<small>工作空間：管理者</small>
+</div>
+<div>專案管理者</div>
+<div>
+<a class="btn " href="#members/role">調整專案角色</a>
+</div>
+</div>
+<div class="r">
+<div>陳小晴<small>工作空間：一般成員</small>
+</div>
+<div>專案成員</div>
+<div>
+<a class="btn " href="#members/remove">移除</a>
+</div>
+</div>
+<div class="r">
+<div>林小安<small>工作空間：一般成員</small>
+</div>
+<div>專案唯讀</div>
+<div>
+<a class="btn " href="#members/role">調整專案角色</a>
+</div>
+</div>
+</div>
+<div class="section">
+<h2>異動歷史</h2>
+<p class="sub">12/02 14:20 · 王小宇將林小安設為唯讀</p>
+</div>
+</div>
+</div>
+</div>
+<div class="scrim" data-state-show="invite">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="加入專案成員">
+<header>
+<h2>加入專案成員</h2>
+<a class="ib" href="#members" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="field">
+<label>工作空間有效成員<select class="input">
+<option>周小敏</option>
+<option>黃小杰</option>
+</select>
+</label>
+</div>
+<div class="field">
+<label>專案角色<select class="input">
+<option>成員</option>
+<option>唯讀</option>
+<option>管理者</option>
+</select>
+</label>
+</div>
+<p class="sub">邀請不在工作空間的人, 請先到工作空間成員管理</p>
+</div>
+<footer>
+<a class="btn " href="#members">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">加入</button>
+</footer>
+</div>
+</div>
+<div class="scrim" data-state-show="remove">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="移除專案成員">
+<header>
+<h2>移除專案成員</h2>
+<a class="ib" href="#members" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<p>陳小晴將無法查看此專案, 歷史留言與工時保留</p>
+<div class="field">
+<label>輸入陳小晴確認<input class="input" value="">
+</label>
+</div>
+</div>
+<footer>
+<a class="btn " href="#members">取消</a>
+<button class="btn pri danger" data-feedback="已保留變更, 可繼續檢視設計">移除</button>
+</footer>
+</div>
+</div>
+<div class="scrim" data-state-show="role">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="調整專案角色">
+<header>
+<h2>調整專案角色</h2>
+<a class="ib" href="#members" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="field">
+<label>專案角色<select class="input">
+<option>唯讀</option>
+<option>成員</option>
+<option>管理者</option>
+</select>
+</label>
+</div>
+<p>不會變更工作空間角色</p>
+</div>
+<footer>
+<a class="btn " href="#members">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">儲存</button>
+</footer>
+</div>
+</div>
+</section>
+<section class="view" data-view="tags">
+<div class="ph">
+<h1>標籤</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+<a class="btn " href="#tags/edit">新增標籤</a>
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 把標籤「Bug」改名為「缺陷」。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#tags/diff">看差異</a>
+<a class="btn " href="#tags">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">名稱：最新版「缺陷」｜你的草稿「Bug（客戶）」 <a class="btn " href="#tags/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>標籤更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#tags">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有標籤</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#tags">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="layout">
+<nav class="categories" aria-label="專案設定分類">
+<a class="" href="#settings">一般</a>
+<a class="" href="#settings-statuses">狀態</a>
+<a class="" href="#settings-templates">範本</a>
+<a class="" href="#settings-notify">通知</a>
+<a class="" href="#settings-milestones">里程碑</a>
+<a class="" href="#members">成員</a>
+<a class="on" href="#tags">標籤</a>
+<a class="" href="#settings-archive">封存</a>
+</nav>
+<div class="settingform editable">
+<div class="rows">
+<div class="r">
+<div>
+<span class="tag t1">Bug</span>
+</div>
+<div>18 張使用中</div>
+<div>
+<a class="btn " href="#tags/edit">編輯</a>
+</div>
+</div>
+<div class="r">
+<div>
+<span class="tag">工時</span>
+</div>
+<div>7 張使用中</div>
+<div>
+<a class="btn " href="#tags/delete">刪除</a>
+</div>
+</div>
+</div>
+<p class="sub">已刪除的「舊版」不再可選；既有範本會提示移除失效標籤</p>
+</div>
+</div>
+</div>
+<div class="scrim" data-state-show="edit">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="編輯標籤">
+<header>
+<h2>編輯標籤</h2>
+<a class="ib" href="#tags" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="field">
+<label>名稱<input class="input" value="工時">
+</label>
+</div>
+<div class="field">
+<label>色彩<select class="input">
+<option>灰色</option>
+<option>紅色（Bug）</option>
+</select>
+</label>
+</div>
+</div>
+<footer>
+<a class="btn " href="#tags">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">儲存</button>
+</footer>
+</div>
+</div>
+<div class="scrim" data-state-show="delete">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="刪除工時標籤">
+<header>
+<h2>刪除工時標籤</h2>
+<a class="ib" href="#tags" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<p>7 張卡片將移除此標籤, 使用此標籤的範本會提示失效</p>
+<div class="field">
+<label>輸入標籤名稱確認<input class="input" value="">
+</label>
+</div>
+</div>
+<footer>
+<a class="btn " href="#tags">取消</a>
+<button class="btn pri danger" data-feedback="已保留變更, 可繼續檢視設計">刪除</button>
+</footer>
+</div>
+</div>
+</section>
+<section class="view" data-view="notify-log">
+<div class="ph">
+<h1>通知紀錄</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 之後又產生了 3 筆寄送紀錄。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#notify-log/diff">看差異</a>
+<a class="btn " href="#notify-log">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">新增 3 筆寄送紀錄, 你的篩選條件保留 <a class="btn " href="#notify-log/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>通知紀錄更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#notify-log">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有通知紀錄</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#notify-log">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="toolbar">
+<div class="field">
+<label>事件<select class="input">
+<option>全部事件</option>
+<option>指派</option>
+<option>提及</option>
+</select>
+</label>
+</div>
+<div class="field">
+<label>寄送結果<select class="input">
+<option>全部結果</option>
+<option>已寄送</option>
+<option>略過</option>
+<option>失敗</option>
+</select>
+</label>
+</div>
+</div>
+<div class="rows">
+<div class="r">
+<div>PV-42 · 提及王小宇<small>2026/12/03 10:44</small>
+</div>
+<div>電子郵件 · 已寄送</div>
+<div>陳小晴的留言</div>
+</div>
+<div class="r">
+<div>PV-43 · 指派林小安<small>2026/12/03 09:32</small>
+</div>
+<div>略過 · 個人偏好關閉</div>
+<div>站內通知已建立</div>
+</div>
+<div class="r">
+<div>PV-30 · 狀態變更<small>2026/12/02 16:20</small>
+</div>
+<div>失敗 · 郵件服務逾時</div>
+<div>
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">查看事件</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="view" data-view="time-calendar">
+<div class="ph">
+<h1>工時日曆</h1>
+<div class="act" data-state-hide="forbidden loading readonly">
+<a class="btn " href="#issue-full/time">登錄工時</a>
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 作廢了你 12/2 的一筆工時。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#time-calendar/diff">看差異</a>
+<a class="btn " href="#time-calendar">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">12/2 PV-104：最新版 已作廢｜你的草稿 改成 90 分鐘 <a class="btn " href="#time-calendar/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>工時日曆更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#time-calendar">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有工時日曆</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#time-calendar">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="toolbar">
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">上個月</button>
+<b>2026 年 12 月</b>
+<button class="btn " data-feedback="已保留變更, 可繼續檢視設計">下個月</button>
+<div class="field">
+<label>範圍<select class="input">
+<option>本人</option>
+<option>團隊（依讀權）</option>
+</select>
+</label>
+</div>
+</div>
+<p class="sub">Asia/Taipei 工作日 · 本人有效工時 18 小時 / 9 筆；不含已作廢紀錄</p>
+<div class="dates">
+<div class="day">
+<b>12/1　二</b>
+<a href="#time-calendar/day">2 小時 · 1 筆</a>
+</div>
+<div class="day">
+<b>12/2　三</b>
+<a href="#time-calendar/day">2 小時 · 1 筆</a>
+</div>
+<div class="day">
+<b>12/3　四</b>
+<a href="#time-calendar/day">2 小時 · 1 筆</a>
+</div>
+<div class="day">
+<b>12/4　五</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/5　六</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/6　日</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/7　一</b>
+<a href="#time-calendar/day">2 小時 · 1 筆</a>
+</div>
+<div class="day">
+<b>12/8　二</b>
+<a href="#time-calendar/day">2 小時 · 1 筆</a>
+</div>
+<div class="day">
+<b>12/9　三</b>
+<a href="#time-calendar/day">2 小時 · 1 筆</a>
+</div>
+<div class="day">
+<b>12/10　四</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/11　五</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/12　六</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/13　日</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/14　一</b>
+<a href="#time-calendar/day">2 小時 · 1 筆</a>
+</div>
+<div class="day">
+<b>12/15　二</b>
+<a href="#time-calendar/day">2 小時 · 1 筆</a>
+</div>
+<div class="day">
+<b>12/16　三</b>
+<a href="#time-calendar/day">2 小時 · 1 筆</a>
+</div>
+<div class="day">
+<b>12/17　四</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/18　五</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/19　六</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/20　日</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/21　一</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/22　二</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/23　三</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/24　四</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/25　五</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/26　六</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/27　日</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/28　一</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/29　二</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/30　三</b>
+<span class="muted">0 分鐘</span>
+</div>
+<div class="day">
+<b>12/31　四</b>
+<span class="muted">0 分鐘</span>
+</div>
+</div>
+<div class="mobile-dates">
+<div class="rows">
+<div class="r">
+<div>12/1 · 王小宇</div>
+<div>120 分鐘 · PV-42</div>
+<div>
+<a class="btn " href="#time-calendar/day">查看</a>
+</div>
+</div>
+<div class="r">
+<div>12/2 · 王小宇</div>
+<div>120 分鐘 · PV-42</div>
+<div>
+<a class="btn " href="#time-calendar/day">查看</a>
+</div>
+</div>
+<div class="r">
+<div>12/3 · 王小宇</div>
+<div>120 分鐘 · PV-42</div>
+<div>
+<a class="btn " href="#time-calendar/day">查看</a>
+</div>
+</div>
+<div class="r">
+<div>12/7 · 王小宇</div>
+<div>120 分鐘 · PV-42</div>
+<div>
+<a class="btn " href="#time-calendar/day">查看</a>
+</div>
+</div>
+<div class="r">
+<div>12/8 · 王小宇</div>
+<div>120 分鐘 · PV-42</div>
+<div>
+<a class="btn " href="#time-calendar/day">查看</a>
+</div>
+</div>
+<div class="r">
+<div>12/9 · 王小宇</div>
+<div>120 分鐘 · PV-42</div>
+<div>
+<a class="btn " href="#time-calendar/day">查看</a>
+</div>
+</div>
+<div class="r">
+<div>12/14 · 王小宇</div>
+<div>120 分鐘 · PV-42</div>
+<div>
+<a class="btn " href="#time-calendar/day">查看</a>
+</div>
+</div>
+<div class="r">
+<div>12/15 · 王小宇</div>
+<div>120 分鐘 · PV-42</div>
+<div>
+<a class="btn " href="#time-calendar/day">查看</a>
+</div>
+</div>
+<div class="r">
+<div>12/16 · 王小宇</div>
+<div>120 分鐘 · PV-42</div>
+<div>
+<a class="btn " href="#time-calendar/day">查看</a>
+</div>
+</div>
+</div>
+</div>
+<div class="section">
+<h2>本月投入</h2>
+<p>成員：王小宇 18 小時 · 陳小晴 6 小時 / 團隊共 24 小時</p>
+<p class="sub">本月任務投入 Top 3：PV-42 6 小時、PV-43 4 小時、PV-30 2 小時；Epic 與子卡不重複加總</p>
+</div>
+</div>
+<div class="scrim" data-state-show="day">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="12/03 本人工時">
+<header>
+<h2>12/03 本人工時</h2>
+<a class="ib" href="#time-calendar" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="rows">
+<div class="r">
+<div>PV-42 日期範圍驗證</div>
+<div>120 分鐘</div>
+<div>
+<a class="btn " href="#issue-full/time">編輯</a>
+</div>
+</div>
+</div>
+<p>有效紀錄合計 120 分鐘 · 1 筆</p>
+</div>
+<footer>
+<a class="btn " href="#time-calendar">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">關閉</button>
+</footer>
+</div>
+</div>
+</section>
+<section class="view" data-view="schedule">
+<div class="ph">
+<h1>時程</h1>
+<select class="input viewpick" aria-label="檢視" onchange="location.hash=this.value"><option value="schedule" selected>週時程</option><option value="schedule-people">依成員</option><option value="schedule-gantt">甘特圖</option></select>
+<div class="act" data-state-hide="forbidden loading readonly">
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 把 PV-112 排到 12/9。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#schedule/diff">看差異</a>
+<a class="btn " href="#schedule">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">PV-112 排程：最新版 12/9｜你的草稿 12/8 <a class="btn " href="#schedule/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>週時程更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#schedule">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有週時程</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#schedule">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="toolbar">
+<b>12/07–12/11</b>
+<a class="btn " href="#schedule/unscheduled">未排程 · 3 張</a>
+</div>
+<p class="sub">計畫開始／結束日期, 不代表實際完成或成員可用產能</p>
+<div class="dates">
+<div class="day">
+<b>12/7</b>
+<a href="#issue-full">PV-42 工時日期範圍</a>
+</div>
+<div class="day">
+<b>12/8</b>
+<a href="#issue-full">PV-42 工時日期範圍</a>
+</div>
+<div class="day">
+<b>12/9</b>
+<a href="#issue-full">PV-42 工時日期範圍</a>
+</div>
+<div class="day">
+<b>12/10</b>
+<a href="#issue-full">PV-43 跨月日期驗證</a>
+</div>
+<div class="day">
+<b>12/11</b>
+<a href="#issue-full">PV-43 跨月日期驗證</a>
+</div>
+</div>
+<div class="mobile-dates">
+<div class="rows">
+<div class="r">
+<div>
+<a href="#issue-full">PV-42 工時日期範圍</a>
+<small>王小宇 · 進行中</small>
+</div>
+<div>12/07–12/09</div>
+<div>到期 12/09</div>
+</div>
+<div class="r">
+<div>
+<a href="#issue-full">PV-43 跨月日期驗證</a>
+<small>陳小晴 · 待辦</small>
+</div>
+<div>12/09–12/11</div>
+<div>依賴 PV-42</div>
+</div>
+</div>
+</div>
+</div>
+<div class="scrim" data-state-show="unscheduled">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="未排程 · 3 張">
+<header>
+<h2>未排程 · 3 張</h2>
+<a class="ib" href="#schedule" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="rows">
+<div class="r">
+<div>PV-48 補齊範本說明</div>
+<div>未指派</div>
+<div>
+<a class="btn " href="#issue-full">開啟卡片</a>
+</div>
+</div>
+<div class="r">
+<div>PV-49 通知文案</div>
+<div>周小敏</div>
+<div>
+<a class="btn " href="#issue-full">開啟卡片</a>
+</div>
+</div>
+<div class="r">
+<div>PV-50 匯出測試</div>
+<div>黃小杰</div>
+<div>
+<a class="btn " href="#issue-full">開啟卡片</a>
+</div>
+</div>
+</div>
+</div>
+<footer>
+<a class="btn " href="#schedule">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">關閉</button>
+</footer>
+</div>
+</div>
+</section>
+<section class="view" data-view="schedule-people">
+<div class="ph">
+<h1>時程</h1>
+<select class="input viewpick" aria-label="檢視" onchange="location.hash=this.value"><option value="schedule">週時程</option><option value="schedule-people" selected>依成員</option><option value="schedule-gantt">甘特圖</option></select>
+<div class="act" data-state-hide="forbidden loading readonly">
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 把 PV-109 改排給 周小敏。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#schedule-people/diff">看差異</a>
+<a class="btn " href="#schedule-people">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">PV-109 負責人：最新版 周小敏｜你的草稿 陳小晴 <a class="btn " href="#schedule-people/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>成員時程更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#schedule-people">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有成員時程</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#schedule-people">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="toolbar">
+<b>12/07–12/11</b>
+<a class="btn " href="#schedule-people/unscheduled">未排程 · 3 張</a>
+</div>
+<p class="sub">計畫開始／結束日期, 不代表實際完成或成員可用產能</p>
+<div class="section">
+<h2>王小宇 · 1 張已排程</h2>
+<div class="rows">
+<div class="r">
+<div>
+<a href="#issue-full">PV-42 工時日期範圍</a>
+<small>王小宇 · 進行中</small>
+</div>
+<div>12/07–12/09</div>
+<div>到期 12/09</div>
+</div>
+</div>
+</div>
+<div class="section">
+<h2>陳小晴 · 1 張已排程</h2>
+<div class="rows">
+<div class="r">
+<div>
+<a href="#issue-full">PV-43 跨月日期驗證</a>
+<small>陳小晴 · 待辦</small>
+</div>
+<div>12/09–12/11</div>
+<div>依賴 PV-42</div>
+</div>
+</div>
+</div>
+<div class="section">
+<h2>未指派</h2>
+<p>PV-48 補齊範本說明 · 尚未指定日期</p>
+</div>
+</div>
+<div class="scrim" data-state-show="unscheduled">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="未排程 · 3 張">
+<header>
+<h2>未排程 · 3 張</h2>
+<a class="ib" href="#schedule-people" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="rows">
+<div class="r">
+<div>PV-48 補齊範本說明</div>
+<div>未指派</div>
+<div>
+<a class="btn " href="#issue-full">開啟卡片</a>
+</div>
+</div>
+<div class="r">
+<div>PV-49 通知文案</div>
+<div>周小敏</div>
+<div>
+<a class="btn " href="#issue-full">開啟卡片</a>
+</div>
+</div>
+<div class="r">
+<div>PV-50 匯出測試</div>
+<div>黃小杰</div>
+<div>
+<a class="btn " href="#issue-full">開啟卡片</a>
+</div>
+</div>
+</div>
+</div>
+<footer>
+<a class="btn " href="#schedule-people">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">關閉</button>
+</footer>
+</div>
+</div>
+</section>
+<section class="view" data-view="schedule-gantt">
+<div class="ph">
+<h1>時程</h1>
+<select class="input viewpick" aria-label="檢視" onchange="location.hash=this.value"><option value="schedule">週時程</option><option value="schedule-people">依成員</option><option value="schedule-gantt" selected>甘特圖</option></select>
+<div class="act" data-state-hide="forbidden loading readonly">
+</div>
+</div>
+<div class="banner" data-state-show="readonly">專案已封存, 目前只能查看。卡片、附件與工時保留 <a class="btn " href="#settings-archive/readonly">前往還原</a>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span><b>陳小晴</b> 在 10:42 把 PV-104 的結束日延到 12/6。你的草稿還在</span>
+<span class="ops">
+<a class="btn " href="#schedule-gantt/diff">看差異</a>
+<a class="btn " href="#schedule-gantt">用最新版重做</a>
+</span>
+</div>
+<div class="banner info" data-state-show="diff">PV-104 結束日：最新版 12/6｜你的草稿 12/5 <a class="btn " href="#schedule-gantt/conflict">返回草稿</a>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>甘特時程更新失敗, 尚未寫入；已填內容與上次資料保留</span>
+<a class="btn " href="#schedule-gantt">重試</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有這個專案的權限</b>
+<p>專案資格可能已變更, 請向專案管理者確認</p>
+<a class="btn " href="#projects">返回專案目錄</a>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有甘特時程</b>
+<p>調整篩選條件或新增第一筆資料</p>
+<a class="btn " href="#schedule-gantt">清除條件</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel w80">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div class="content" data-state-hide="empty loading forbidden">
+<div class="toolbar">
+<b>12/07–12/11</b>
+<a class="btn " href="#schedule-gantt/unscheduled">未排程 · 3 張</a>
+</div>
+<p class="sub">計畫開始／結束日期, 不代表實際完成或成員可用產能</p>
+<div class="gantt">
+<div>卡片／負責人</div>
+<div>12/7</div>
+<div>12/8</div>
+<div>12/9</div>
+<div>12/10</div>
+<div>12/11</div>
+<div>PV-42 · 王小宇</div>
+<div style="grid-column:span 3">
+<div class="bar">12/07–12/09</div>
+</div>
+<div style="grid-column:span 2">
+</div>
+<div>PV-43 · 陳小晴</div>
+<div style="grid-column:span 2">
+</div>
+<div style="grid-column:span 3">
+<div class="bar">12/09–12/11 · 依賴 PV-42</div>
+</div>
+</div>
+<div class="mobile-dates">
+<div class="rows">
+<div class="r">
+<div>
+<a href="#issue-full">PV-42 工時日期範圍</a>
+<small>王小宇 · 進行中</small>
+</div>
+<div>12/07–12/09</div>
+<div>到期 12/09</div>
+</div>
+<div class="r">
+<div>
+<a href="#issue-full">PV-43 跨月日期驗證</a>
+<small>陳小晴 · 待辦</small>
+</div>
+<div>12/09–12/11</div>
+<div>依賴 PV-42</div>
+</div>
+</div>
+</div>
+</div>
+<div class="scrim" data-state-show="unscheduled">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="未排程 · 3 張">
+<header>
+<h2>未排程 · 3 張</h2>
+<a class="ib" href="#schedule-gantt" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</header>
+<div class="body">
+<div class="rows">
+<div class="r">
+<div>PV-48 補齊範本說明</div>
+<div>未指派</div>
+<div>
+<a class="btn " href="#issue-full">開啟卡片</a>
+</div>
+</div>
+<div class="r">
+<div>PV-49 通知文案</div>
+<div>周小敏</div>
+<div>
+<a class="btn " href="#issue-full">開啟卡片</a>
+</div>
+</div>
+<div class="r">
+<div>PV-50 匯出測試</div>
+<div>黃小杰</div>
+<div>
+<a class="btn " href="#issue-full">開啟卡片</a>
+</div>
+</div>
+</div>
+</div>
+<footer>
+<a class="btn " href="#schedule-gantt">取消</a>
+<button class="btn pri" data-feedback="已保留變更, 可繼續檢視設計">關閉</button>
+</footer>
+</div>
+</div>
+</section>
+</main>
+</div>
+<script type="application/json" id="screens">[
+  {"id": "projects", "hash": "projects"},
+  {"id": "projects-empty", "hash": "projects/empty"},
+  {"id": "projects-loading", "hash": "projects/loading"},
+  {"id": "projects-error", "hash": "projects/error"},
+  {"id": "projects-create", "hash": "projects/create"},
+  {"id": "boards", "hash": "boards"},
+  {"id": "boards-empty", "hash": "boards/empty"},
+  {"id": "boards-loading", "hash": "boards/loading"},
+  {"id": "boards-error", "hash": "boards/error"},
+  {"id": "boards-readonly", "hash": "boards/readonly"},
+  {"id": "boardcfg", "hash": "boardcfg"},
+  {"id": "boardcfg-conflict", "hash": "boardcfg/conflict"},
+  {"id": "boardcfg-readonly", "hash": "boardcfg/readonly"},
+  {"id": "issue-full", "hash": "issue-full"},
+  {"id": "issue-full-loading", "hash": "issue-full/loading"},
+  {"id": "issue-full-error", "hash": "issue-full/error"},
+  {"id": "issue-full-conflict", "hash": "issue-full/conflict"},
+  {"id": "issue-full-forbidden", "hash": "issue-full/forbidden"},
+  {"id": "issue-full-readonly", "hash": "issue-full/readonly"},
+  {"id": "issue-full-attach", "hash": "issue-full/attach"},
+  {"id": "issue-full-attach-error", "hash": "issue-full/attach-error"},
+  {"id": "issue-full-uploading", "hash": "issue-full/uploading"},
+  {"id": "issue-full-time", "hash": "issue-full/time"},
+  {"id": "issue-full-time-error", "hash": "issue-full/time-error"},
+  {"id": "issue-full-time-conflict", "hash": "issue-full/time-conflict"},
+  {"id": "issue-full-edit", "hash": "issue-full/edit"},
+  {"id": "issue-full-delete", "hash": "issue-full/delete"},
+  {"id": "create", "hash": "create"},
+  {"id": "create-applied", "hash": "create/applied"},
+  {"id": "create-error", "hash": "create/error"},
+  {"id": "settings", "hash": "settings"},
+  {"id": "settings-conflict", "hash": "settings/conflict"},
+  {"id": "settings-readonly", "hash": "settings/readonly"},
+  {"id": "settings-statuses", "hash": "settings-statuses"},
+  {"id": "settings-statuses-conflict", "hash": "settings-statuses/conflict"},
+  {"id": "settings-statuses-readonly", "hash": "settings-statuses/readonly"},
+  {"id": "settings-templates", "hash": "settings-templates"},
+  {"id": "settings-templates-empty", "hash": "settings-templates/empty"},
+  {"id": "settings-templates-conflict", "hash": "settings-templates/conflict"},
+  {"id": "settings-templates-edit", "hash": "settings-templates/edit"},
+  {"id": "settings-notify", "hash": "settings-notify"},
+  {"id": "settings-notify-conflict", "hash": "settings-notify/conflict"},
+  {"id": "settings-notify-readonly", "hash": "settings-notify/readonly"},
+  {"id": "settings-milestones", "hash": "settings-milestones"},
+  {"id": "settings-milestones-empty", "hash": "settings-milestones/empty"},
+  {"id": "settings-milestones-conflict", "hash": "settings-milestones/conflict"},
+  {"id": "settings-milestones-edit", "hash": "settings-milestones/edit"},
+  {"id": "settings-archive", "hash": "settings-archive"},
+  {"id": "settings-archive-conflict", "hash": "settings-archive/conflict"},
+  {"id": "settings-archive-readonly", "hash": "settings-archive/readonly"},
+  {"id": "settings-archive-confirm", "hash": "settings-archive/confirm"},
+  {"id": "settings-archive-restore", "hash": "settings-archive/restore"},
+  {"id": "members", "hash": "members"},
+  {"id": "members-empty", "hash": "members/empty"},
+  {"id": "members-loading", "hash": "members/loading"},
+  {"id": "members-error", "hash": "members/error"},
+  {"id": "members-conflict", "hash": "members/conflict"},
+  {"id": "members-readonly", "hash": "members/readonly"},
+  {"id": "members-invite", "hash": "members/invite"},
+  {"id": "members-remove", "hash": "members/remove"},
+  {"id": "members-role", "hash": "members/role"},
+  {"id": "tags", "hash": "tags"},
+  {"id": "tags-empty", "hash": "tags/empty"},
+  {"id": "tags-loading", "hash": "tags/loading"},
+  {"id": "tags-error", "hash": "tags/error"},
+  {"id": "tags-conflict", "hash": "tags/conflict"},
+  {"id": "tags-readonly", "hash": "tags/readonly"},
+  {"id": "tags-edit", "hash": "tags/edit"},
+  {"id": "tags-delete", "hash": "tags/delete"},
+  {"id": "notify-log", "hash": "notify-log"},
+  {"id": "notify-log-empty", "hash": "notify-log/empty"},
+  {"id": "notify-log-loading", "hash": "notify-log/loading"},
+  {"id": "notify-log-error", "hash": "notify-log/error"},
+  {"id": "time-calendar", "hash": "time-calendar"},
+  {"id": "time-calendar-empty", "hash": "time-calendar/empty"},
+  {"id": "time-calendar-loading", "hash": "time-calendar/loading"},
+  {"id": "time-calendar-error", "hash": "time-calendar/error"},
+  {"id": "time-calendar-readonly", "hash": "time-calendar/readonly"},
+  {"id": "time-calendar-day", "hash": "time-calendar/day"},
+  {"id": "schedule", "hash": "schedule"},
+  {"id": "schedule-empty", "hash": "schedule/empty"},
+  {"id": "schedule-loading", "hash": "schedule/loading"},
+  {"id": "schedule-error", "hash": "schedule/error"},
+  {"id": "schedule-unscheduled", "hash": "schedule/unscheduled"},
+  {"id": "schedule-people", "hash": "schedule-people"},
+  {"id": "schedule-people-empty", "hash": "schedule-people/empty"},
+  {"id": "schedule-people-unscheduled", "hash": "schedule-people/unscheduled"},
+  {"id": "schedule-gantt", "hash": "schedule-gantt"},
+  {"id": "schedule-gantt-empty", "hash": "schedule-gantt/empty"},
+  {"id": "schedule-gantt-unscheduled", "hash": "schedule-gantt/unscheduled"},
+  {"id": "boardcfg-manual", "hash": "boardcfg/manual"},
+  {"id": "boardcfg-manual-empty", "hash": "boardcfg/manual-empty"},
+  {"id": "boardcfg-diff", "hash": "boardcfg/diff"},
+  {"id": "issue-full-diff", "hash": "issue-full/diff"},
+  {"id": "settings-statuses-diff", "hash": "settings-statuses/diff"},
+  {"id": "members-diff", "hash": "members/diff"}
+]</script>
+<script src="shared/shell.js">
+</script>
+<script>
+Shell.init({defaultView:"projects",aliases:{issue:"issue-full"},navOf:{"projects": "projects", "boards": "projects", "boardcfg": "projects", "issue-full": "projects", "create": "projects", "settings": "projects", "settings-statuses": "projects", "settings-templates": "projects", "settings-notify": "projects", "settings-milestones": "projects", "settings-archive": "projects", "members": "projects", "tags": "projects", "notify-log": "projects", "time-calendar": "projects", "schedule": "sched", "schedule-people": "sched", "schedule-gantt": "sched"},onShow(){setTimeout(()=>{document.querySelectorAll('.view.on .scrim:not([hidden]) input').forEach((el,i)=>{if(!i)el.focus()});document.querySelectorAll('.view.on a,.view.on button').forEach(el=>{if(/^(編輯|新增|儲存|刪除|移除|調整|加入|套用|登錄|送出|封存專案|追蹤|複製卡片|連結卡片|上傳|邀請|建立)/.test(el.textContent.trim())){el.hidden=document.body.dataset.state==='readonly'}});document.querySelectorAll('.view.on input,.view.on select,.view.on textarea').forEach(el=>el.disabled=document.body.dataset.state==='readonly');},0)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-feedback]');if(b){let f=b.closest('.dialog,.content,.view').querySelector('.feedback');if(!f){f=document.createElement('p');f.className='feedback';f.setAttribute('role','status');b.parentElement.append(f)}f.textContent=b.dataset.feedback}});
+</script>
+</body>
+</html>

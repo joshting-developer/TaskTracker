@@ -1,0 +1,380 @@
+<!doctype html>
+<!-- 建議提升為共用：內容邊距、可換行導覽、通知列、手機報表清單與直接標籤長條；本輪先留在本檔 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pavenro · personal</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>/* 建議提升為共用：可換行頁內導覽、手機轉清單的報表表格、直接標籤長條、通知列與設定內容邊距 */
+.content{padding:0 20px 40px;max-width:1120px}.localnav,.filters,.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.localnav{padding:0 0 12px;border-bottom:1px solid var(--line);margin-bottom:16px}.localnav a{padding:6px 10px;color:var(--ink-2)}.localnav a.active{background:var(--sel);color:var(--link)}.filters{margin:12px 0 16px}.filters label{font-size:13px}.filters .input{width:auto;max-width:100%}.quiet{color:var(--ink-2);font-size:13px;line-height:1.7}.rowitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:16px 0;border-bottom:1px solid var(--line)}.rowitem p{margin:4px 0;color:var(--ink-2)}.rowitem.unread{border-left:3px solid var(--link);padding-left:12px}.rowitem h2{font-size:14px;font-weight:600;margin:0}.meta{font-size:12px;color:var(--ink-3)}.report{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}.report th,.report td{text-align:left;border-bottom:1px solid var(--line);padding:12px 8px;vertical-align:top}.report th{font-size:12px;font-weight:500;color:var(--ink-2)}.report td:first-child,.report th:first-child{padding-left:0}.track{display:inline-block;width:120px;height:6px;background:var(--line);margin-right:12px;vertical-align:middle}.track i{display:block;height:100%;background:var(--link)}.content .banner,.content .empty{margin-left:0;margin-right:0}.notelayout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px}.notelist a{display:block;padding:12px;border-bottom:1px solid var(--line)}.notelist a.active{background:var(--sel)}.noteeditor textarea{min-height:160px}.history{padding-left:20px;color:var(--ink-2);font-size:13px;line-height:2}.settingrow{display:flex;gap:12px;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);max-width:640px}.settingrow span{max-width:450px}.settingrow small{display:block;color:var(--ink-2);margin-top:4px}input[type=checkbox]{accent-color:var(--link);width:16px;height:16px}.ph h1{white-space:nowrap}.ph .act .btn:not(.pri){display:inline-flex}.dialog footer{flex-wrap:wrap}button,a,input,select,textarea{touch-action:manipulation}a:focus-visible,button:focus-visible{outline:2px solid var(--link);outline-offset:2px}[hidden]{display:none!important}
+@media(max-width:900px){.content{padding:0 14px 32px}.notelayout{grid-template-columns:minmax(0,1fr)}.notelist{display:flex;overflow:auto}.notelist a{min-width:200px}.ph{flex-wrap:wrap}.ph .tools{margin-left:auto}.track{width:80px}}
+@media(max-width:560px){.report thead{display:none}.report tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}.report td{display:block;border:0;padding:4px 0}.report td[data-label]:before{content:attr(data-label)'：';color:var(--ink-2)}.filters{align-items:stretch}.filters label{width:100%}.filters .input{width:100%}.rowitem{grid-template-columns:minmax(0,1fr)}.localnav{gap:0}.localnav a{padding:8px}.track{width:120px}.ph .act{margin-left:auto}.settingrow{gap:16px}.skel{background:#eef0f4}.notelist{flex-wrap:wrap}.notelist a{min-width:0;width:100%}}
+.seg a{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:5px;font-size:13px;color:var(--ink-2)}.seg a.on,body:not([data-state="notes"]) .seg a.t-task,body[data-state="notes"] .seg a.t-note{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.1)}.rowitem{padding:10px 0}.rowitem p{margin:2px 0}.notelist a b{font-weight:600}
+@media(max-width:900px){.notelist{flex-direction:column}.notelist a{min-width:0}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="nav" data-shell-nav aria-label="主要選單">
+</nav>
+<div class="main">
+<section class="view" data-view="inbox">
+<div class="ph">
+<h1>收件匣</h1>
+<div class="act">
+<a class="btn ghost" href="#notify-settings">通知設定</a>
+<a class="btn" href="#inbox/allread" data-state-hide="allread empty loading forbidden">全部標為已讀</a>
+</div>
+</div>
+<div class="content">
+<div class="banner bad" data-state-show="error">
+<span>無法取得最新資料, 下方保留 10:30 的內容。請重試</span>
+<span class="ops">
+<a class="btn " href="#inbox">重新載入</a>
+</span>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span>王小宇在另一個裝置於 10:42 更新了設定, 你的草稿已保留。重新載入後可對照草稿重做</span>
+<span class="ops">
+<a class="btn " href="#inbox">用最新版重做</a>
+</span>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有通知</b>
+<p>可以調整條件或稍後再來查看</p>
+<a class="btn " href="#inbox">回到目前內容</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>目前無法查看這項內容</b>
+<p>你已無法查看這則舊通知的來源。原卡或紙條內容不再顯示, 請聯絡工作空間管理者</p>
+<a class="btn" href="index.html#home">回到今天</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div data-state-hide="empty loading forbidden">
+<div class="seg" role="group" aria-label="通知種類"><a href="#inbox" class="t-task">任務 <span data-state-hide="allread">· 2 則未讀</span></a><a href="#inbox/notes" class="t-note">紙條 <span data-state-hide="allread">· 1 則未讀</span></a></div>
+<label class="check" style="display:inline-flex;margin-left:12px"><input type="checkbox" onchange="location.hash=this.checked?'inbox/unread':'inbox'"> 只看未讀</label>
+<p class="quiet" data-state-show="allread">已把任務與紙條共 3 則標為已讀, 通知都還在</p>
+<div data-state-hide="notes">
+<div data-state-hide="allread">
+<article class="rowitem unread"><div><h2><a href="project.html#issue-full">PV-118 收件匣未讀數在切換工作空間後沒有歸零</a></h2><p>林小安 請你驗收</p><span class="meta"><span class="readlabel">未讀</span> · 20 分鐘前</span></div><a class="btn" href="project.html#issue-full">開啟</a></article>
+<article class="rowitem unread"><div><h2><a href="project.html#issue-full">PV-109 里程碑進度改用已結案卡數計算</a></h2><p>周小敏 在留言提及你</p><span class="meta"><span class="readlabel">未讀</span> · 昨天 18:02</span></div><a class="btn" href="project.html#issue-full">開啟</a></article>
+<div data-state-hide="unread"><article class="rowitem"><div><h2><a href="project.html#issue-full">PV-104 工時 CSV 匯出加總與分析畫面對帳</a></h2><p>陳小晴 回覆了你的留言</p><span class="meta"><span class="readlabel">已讀</span> · 12/2 14:20</span></div><a class="btn" href="project.html#issue-full">開啟</a></article></div>
+</div>
+<div data-state-show="allread">
+<article class="rowitem"><div><h2><a href="project.html#issue-full">PV-118 收件匣未讀數在切換工作空間後沒有歸零</a></h2><p>林小安 請你驗收</p><span class="meta"><span class="readlabel">已讀</span> · 20 分鐘前</span></div><a class="btn" href="project.html#issue-full">開啟</a></article>
+<article class="rowitem"><div><h2><a href="project.html#issue-full">PV-109 里程碑進度改用已結案卡數計算</a></h2><p>周小敏 在留言提及你</p><span class="meta"><span class="readlabel">已讀</span> · 昨天 18:02</span></div><a class="btn" href="project.html#issue-full">開啟</a></article>
+<article class="rowitem"><div><h2><a href="project.html#issue-full">PV-104 工時 CSV 匯出加總與分析畫面對帳</a></h2><p>陳小晴 回覆了你的留言</p><span class="meta"><span class="readlabel">已讀</span> · 12/2 14:20</span></div><a class="btn" href="project.html#issue-full">開啟</a></article>
+</div>
+</div>
+<div data-state-show="notes">
+<article class="rowitem unread"><div><h2><a href="personal.html#notes">紙條 週五前幫忙看禾田的報價附件</a></h2><p>林小安 交給你一張紙條</p><span class="meta"><span class="readlabel">未讀</span> · 今天 09:40</span></div><a class="btn" href="personal.html#notes">開啟</a></article>
+</div>
+</div>
+</div>
+</section>
+<section class="view" data-view="notify-settings">
+<div class="ph">
+<div class="crumbs"><a href="#inbox">收件匣</a><span>/</span><b>通知設定</b></div>
+<div class="act">
+<a class="btn pri" href="#notify-settings">儲存</a>
+</div>
+</div>
+<div class="content">
+<div class="banner bad" data-state-show="error">
+<span>無法取得最新資料, 下方保留 10:30 的內容。請重試</span>
+<span class="ops">
+<a class="btn " href="#notify-settings">重新載入</a>
+</span>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span>王小宇在另一個裝置於 10:42 更新了設定, 你的草稿已保留。重新載入後可對照草稿重做</span>
+<span class="ops">
+<a class="btn " href="#notify-settings">用最新版重做</a>
+</span>
+</div>
+<div class="empty" data-state-show="empty">
+<b>目前沒有資料</b>
+<p>可以調整條件或稍後再來查看</p>
+<a class="btn " href="#notify-settings">回到目前內容</a>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>目前無法查看這項內容</b>
+<p>你已無法查看這則舊通知的來源。原卡或紙條內容不再顯示, 請聯絡工作空間管理者</p>
+<a class="btn" href="index.html#home">回到今天</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div data-state-hide="empty loading forbidden">
+<div class="section">
+<h2>任務通知</h2>
+<p>只通知目前仍有權限查看的卡片</p>
+<label class="settingrow">
+<span>指派給我<small>卡片新增或變更負責人時</small>
+</span>
+<input type="checkbox" checked>
+</label>
+<label class="settingrow">
+<span>留言提及我<small>有人在留言中提及我時</small>
+</span>
+<input type="checkbox" checked>
+</label>
+<label class="settingrow">
+<span>追蹤中的卡片<small>狀態、到期日或留言更新時</small>
+</span>
+<input type="checkbox" >
+</label>
+</div>
+<div class="section">
+<h2>紙條通知</h2>
+<label class="settingrow">
+<span>紙條交接給我<small>在收件匣的紙條分頁顯示</small>
+</span>
+<input type="checkbox" checked>
+</label>
+</div>
+<p class="quiet" data-state-show="conflict">你的草稿：關閉「追蹤中的卡片」；最新版：另一個裝置於 10:42 開啟。尚未覆寫你的選擇</p>
+</div>
+</div>
+</section>
+<section class="view" data-view="notes">
+<div class="ph">
+<h1>紙條</h1>
+<div class="act" data-state-hide="loading forbidden">
+<a class="btn" href="#notes/new">寫紙條</a>
+</div>
+</div>
+<div class="content">
+<div class="banner bad" data-state-show="error"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>紙條清單載入失敗, 畫面是 10:30 的資料</span><span class="ops"><a class="btn" href="#notes">重試</a></span></div>
+<div class="banner warn" data-state-show="conflict"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span><b>林小安</b> 在 10:42 改了這張紙條的內容。你的修改還在下面, 送出前請對照</span><span class="ops"><a class="btn" href="#notes">看她的版本</a></span></div>
+<div class="empty" data-state-show="forbidden"><b>你看不到這張紙條</b><p>紙條只有寫的人和收到的人看得到, 可能已經轉交給別人</p><div class="ops"><a class="btn" href="#notes">回到紙條</a></div></div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中"><div><span class="skel w80"></span><span class="skel w40"></span><span class="skel w60"></span><span class="skel w40"></span></div><div><span class="skel w60"></span><span class="skel w40"></span><span class="skel w80"></span><span class="skel w40"></span></div></div>
+<div data-state-hide="loading forbidden">
+<div class="seg" role="group" aria-label="範圍"><a href="#notes" class="on">待我處理 <span class="muted">2</span></a><a href="#notes">我交辦的 <span class="muted">1</span></a><a href="#notes">我經手的</a></div>
+<div class="empty" data-state-show="empty"><b>沒有待你處理的紙條</b><p>同事交給你的小事會出現在這裡。也可以寫一張給自己或交給別人</p><div class="ops"><a class="btn pri" href="#notes/new">寫紙條</a><a class="btn ghost" href="#notes">看我交辦的</a></div></div>
+<div class="notelayout" data-state-hide="empty">
+<aside class="notelist">
+<a class="active" href="#notes"><b>週五前幫忙看禾田的報價附件</b><br><span class="meta">林小安 交給你 · 今天 09:40</span></a>
+<a href="#notes"><b>確認工時匯出的日期條件</b><br><span class="meta">陳小晴 交給你 · 昨天</span></a>
+</aside>
+<div class="noteeditor">
+<div class="section">
+<h2>週五前幫忙看禾田的報價附件</h2>
+<p class="meta">林小安 → 王小宇 · <span data-state-hide="done converted handedoff">待處理</span><span data-state-show="done">已完成</span><span data-state-show="converted">已轉成卡片</span><span data-state-show="handedoff">已轉交 陳小晴</span></p>
+<div class="banner" data-state-show="converted" style="margin:8px 0"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg><span>已轉成 <a class="tlink" href="project.html#issue-full">HT-061 確認禾田報價的工時區間</a>（客戶專案・禾田）。紙條保留, 不能再編輯</span></div>
+<div class="banner" data-state-show="handedoff" style="margin:8px 0"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg><span>已轉交給 <b>陳小晴</b>。紙條移到「我經手的」, 你仍看得到紀錄</span></div>
+<div class="banner" data-state-show="done" style="margin:8px 0"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg><span>已完成, 已通知 林小安</span><span class="ops"><a class="btn" href="#notes">重新開啟</a></span></div>
+<label class="field">內容<textarea class="input" data-state-hide="converted done handedoff">報價附件在禾田的資料夾。請確認工時區間是 11/1–11/30, 週五前回我</textarea></label>
+<p data-state-show="converted done handedoff">報價附件在禾田的資料夾。請確認工時區間是 11/1–11/30, 週五前回我</p>
+<div class="actions" data-state-hide="converted done handedoff">
+<a class="btn pri" href="#notes/done">完成</a>
+<a class="btn" href="#notes/handoff">轉交</a>
+<a class="btn" href="#notes/convert">轉成卡片</a>
+<a class="btn ghost" href="#notes/returned">退回給 林小安</a>
+</div>
+<p class="quiet" data-state-show="returned">已退回給 林小安, 附上你的留言「附件找不到, 麻煩再傳一次」</p>
+</div>
+<div class="section">
+<h2>紀錄</h2>
+<ol class="history">
+<li data-state-show="converted">剛剛 · 王小宇 轉成卡片 HT-061</li>
+<li data-state-show="handedoff">剛剛 · 王小宇 轉交給 陳小晴</li>
+<li data-state-show="done">剛剛 · 王小宇 標為完成</li>
+<li data-state-show="returned">剛剛 · 王小宇 退回給 林小安</li>
+<li>今天 09:40 · 林小安 交給 王小宇</li>
+<li>今天 09:38 · 林小安 寫了這張紙條</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="scrim" data-state-show="new">
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="nnT">
+<header><h2 id="nnT">寫紙條</h2><a class="ib" href="#notes" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a></header>
+<div class="body">
+<div class="field"><label for="nn1">交給</label><select id="nn1" class="input"><option>自己（速記）</option><option>陳小晴</option><option>林小安</option></select></div>
+<div class="field"><label for="nn2">內容</label><textarea id="nn2" class="input">週一前把官網的價格頁截圖更新</textarea></div>
+</div>
+<footer><a class="btn" href="#notes" data-close>取消</a><a class="btn pri" href="#notes">送出</a></footer>
+</div>
+</div>
+<div class="scrim" data-state-show="convert">
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ncT">
+<header><h2 id="ncT">轉成卡片</h2><a class="ib" href="#notes" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a></header>
+<div class="body">
+<div class="formrow"><div class="field"><label for="nc1">專案</label><select id="nc1" class="input"><option>客戶專案・禾田</option><option>Pavenro App</option></select></div><div class="field"><label for="nc2">負責人</label><select id="nc2" class="input"><option>王小宇</option><option>林小安</option></select></div></div>
+<div class="field"><label for="nc3">標題</label><input id="nc3" class="input" value="確認禾田報價的工時區間"></div>
+<p class="quiet">紙條內容會帶進卡片描述, 並附上來源連結。紙條保留但不能再編輯</p>
+</div>
+<footer><a class="btn" href="#notes" data-close>取消</a><a class="btn pri" href="#notes/converted">建立卡片</a></footer>
+</div>
+</div>
+<div class="scrim" data-state-show="handoff">
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="nhT">
+<header><h2 id="nhT">轉交紙條</h2><a class="ib" href="#notes" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a></header>
+<div class="body">
+<div class="field"><label for="nh1">轉交給</label><select id="nh1" class="input"><option>陳小晴</option><option>黃小杰</option></select></div>
+<div class="field"><label for="nh2">附註<span class="opt">選填</span></label><input id="nh2" class="input" value="我週五請假, 麻煩你看一下"></div>
+<p class="quiet">轉交後由 陳小晴 處理, 林小安 會收到通知</p>
+</div>
+<footer><a class="btn" href="#notes" data-close>取消</a><a class="btn pri" href="#notes/handedoff">轉交</a></footer>
+</div>
+</div>
+</section>
+</div>
+</div>
+<script type="application/json" id="screens">[
+  {"id": "inbox", "hash": "inbox"},
+  {"id": "inbox-empty", "hash": "inbox/empty"},
+  {"id": "inbox-loading", "hash": "inbox/loading"},
+  {"id": "inbox-error", "hash": "inbox/error"},
+  {"id": "inbox-forbidden", "hash": "inbox/forbidden"},
+  {"id": "inbox-notes", "hash": "inbox/notes"},
+  {"id": "inbox-unread", "hash": "inbox/unread"},
+  {"id": "inbox-allread", "hash": "inbox/allread"},
+  {"id": "notify-settings", "hash": "notify-settings"},
+  {"id": "notify-settings-conflict", "hash": "notify-settings/conflict"},
+  {"id": "notify-settings-error", "hash": "notify-settings/error"},
+  {"id": "notes", "hash": "notes"},
+  {"id": "notes-empty", "hash": "notes/empty"},
+  {"id": "notes-loading", "hash": "notes/loading"},
+  {"id": "notes-error", "hash": "notes/error"},
+  {"id": "notes-convert", "hash": "notes/convert"},
+  {"id": "notes-handoff", "hash": "notes/handoff"},
+  {"id": "notes-new", "hash": "notes/new"},
+  {"id": "notes-done", "hash": "notes/done"},
+  {"id": "notes-converted", "hash": "notes/converted"},
+  {"id": "notes-handedoff", "hash": "notes/handedoff"},
+  {"id": "notes-returned", "hash": "notes/returned"},
+  {"id": "notes-conflict", "hash": "notes/conflict"},
+  {"id": "notes-forbidden", "hash": "notes/forbidden"}
+]</script>
+<script src="shared/shell.js">
+</script>
+<script>Shell.init({"defaultView": "inbox", "navOf": {"inbox": "notes", "notify-settings": "notes", "notes": "notes"}, "aliases": {}, onShow(raw, view, state) { Shell.setUnread(state === "allread" ? 0 : 3); }});
+
+ </script>
+</body>
+</html>

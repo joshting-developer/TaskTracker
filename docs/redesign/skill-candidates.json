@@ -1,0 +1,56 @@
+[
+  {
+    "repo": "magnus919/agent-skills",
+    "sha": "62effe6a354a41eb9352905dce21b592ac7e037d",
+    "license_hint": "MIT",
+    "skill_sha256": "eb307e3e71046ac1fd173cfa8bb0d27bcf7779cb52b0ba11660f2d6f52a20b86",
+    "reviewed_bytes": 9275,
+    "adopted": false,
+    "url": "https://github.com/magnus919/agent-skills/tree/62effe6a354a41eb9352905dce21b592ac7e037d"
+  },
+  {
+    "repo": "Flagrare/agent-skills",
+    "sha": "daadb4be88e2c2d8727afd527d4cb859586edbc5",
+    "license_hint": "未見根授權檔",
+    "skill_sha256": "1859fb5db5de3755e0034c18638b0219b7cd8e48781b830a083c13904be5daed",
+    "reviewed_bytes": 20488,
+    "adopted": false,
+    "url": "https://github.com/Flagrare/agent-skills/tree/daadb4be88e2c2d8727afd527d4cb859586edbc5"
+  },
+  {
+    "repo": "pbakaus/impeccable",
+    "sha": "69b9fe284c5f6566bb6766bb6c87e6ee12ea0ce5",
+    "license_hint": "Apache-2.0",
+    "skill_sha256": "a8ef29829f72ced39b51a9fe145c7341360a94b14367949059c98681ad749f15",
+    "reviewed_bytes": 8184,
+    "adopted": false,
+    "url": "https://github.com/pbakaus/impeccable/tree/69b9fe284c5f6566bb6766bb6c87e6ee12ea0ce5"
+  },
+  {
+    "repo": "sergekostenchuk/ui-ux-agent-skill-system",
+    "sha": "ddaedd712a37d7523f0ce99f556abe68ded7a315",
+    "license_hint": "Apache-2.0",
+    "skill_sha256": "2711a13b8410c284fa4d302031e338574fbb06aa7c6819746b624df1fe268e59",
+    "reviewed_bytes": 3138,
+    "adopted": false,
+    "url": "https://github.com/sergekostenchuk/ui-ux-agent-skill-system/tree/ddaedd712a37d7523f0ce99f556abe68ded7a315"
+  },
+  {
+    "repo": "kayaman/skills",
+    "sha": "bd897e112a8571ffaf65c78283415ae11ee115fc",
+    "license_hint": "根 CC0-1.0／SKILL MIT 衝突",
+    "skill_sha256": "b68fbbdf03781d9ae7e25d9f92fdcb16e6b71b4a1419555c25e862c67a0a4205",
+    "reviewed_bytes": 10961,
+    "adopted": false,
+    "url": "https://github.com/kayaman/skills/tree/bd897e112a8571ffaf65c78283415ae11ee115fc"
+  },
+  {
+    "repo": "sgwd/tufte-ui-data-viz-skill",
+    "sha": "ae7ca0de7819db83241b24a2618810d5f1171145",
+    "license_hint": "MIT",
+    "skill_sha256": "1131257cf3d8f8dbc4a0794bf390ffb818cd1bef129a5199c87344672170b957",
+    "reviewed_bytes": 13970,
+    "adopted": false,
+    "url": "https://github.com/sgwd/tufte-ui-data-viz-skill/tree/ae7ca0de7819db83241b24a2618810d5f1171145"
+  }
+]

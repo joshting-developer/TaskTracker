@@ -1,0 +1,892 @@
+<!doctype html>
+<!-- 建議提升為共用：內容邊距、可換行導覽、通知列、手機報表清單與直接標籤長條；本輪先留在本檔 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pavenro · workspace</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>/* 建議提升為共用：可換行頁內導覽、手機轉清單的報表表格、直接標籤長條、通知列與設定內容邊距 */
+.content{padding:0 20px 40px;max-width:1120px}.localnav,.filters,.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.localnav{padding:0 0 12px;border-bottom:1px solid var(--line);margin-bottom:16px}.localnav a{padding:6px 10px;color:var(--ink-2)}.localnav a.active{background:var(--sel);color:var(--link)}.filters{margin:12px 0 16px}.filters label{font-size:13px}.filters .input{width:auto;max-width:100%}.quiet{color:var(--ink-2);font-size:13px;line-height:1.7}.rowitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:16px 0;border-bottom:1px solid var(--line)}.rowitem p{margin:4px 0;color:var(--ink-2)}.rowitem.unread{border-left:3px solid var(--link);padding-left:12px}.rowitem h2{font-size:14px;font-weight:600;margin:0}.meta{font-size:12px;color:var(--ink-3)}.report{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}.report th,.report td{text-align:left;border-bottom:1px solid var(--line);padding:12px 8px;vertical-align:top}.report th{font-size:12px;font-weight:500;color:var(--ink-2)}.report td:first-child,.report th:first-child{padding-left:0}.track{display:inline-block;width:120px;height:6px;background:var(--line);margin-right:12px;vertical-align:middle}.track i{display:block;height:100%;background:var(--link)}.content .banner,.content .empty{margin-left:0;margin-right:0}.notelayout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px}.notelist a{display:block;padding:12px;border-bottom:1px solid var(--line)}.notelist a.active{background:var(--sel)}.noteeditor textarea{min-height:160px}.history{padding-left:20px;color:var(--ink-2);font-size:13px;line-height:2}.settingrow{display:flex;gap:12px;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);max-width:640px}.settingrow span{max-width:450px}.settingrow small{display:block;color:var(--ink-2);margin-top:4px}input[type=checkbox]{accent-color:var(--link);width:16px;height:16px}.ph h1{white-space:nowrap}.ph .act .btn:not(.pri){display:inline-flex}.dialog footer{flex-wrap:wrap}button,a,input,select,textarea{touch-action:manipulation}a:focus-visible,button:focus-visible{outline:2px solid var(--link);outline-offset:2px}[hidden]{display:none!important}
+@media(max-width:900px){.content{padding:0 14px 32px}.notelayout{grid-template-columns:minmax(0,1fr)}.notelist{display:flex;overflow:auto}.notelist a{min-width:200px}.ph{flex-wrap:wrap}.ph .tools{margin-left:auto}.track{width:80px}}
+@media(max-width:560px){.report thead{display:none}.report tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}.report td{display:block;border:0;padding:4px 0}.report td[data-label]:before{content:attr(data-label)'：';color:var(--ink-2)}.filters{align-items:stretch}.filters label{width:100%}.filters .input{width:100%}.rowitem{grid-template-columns:minmax(0,1fr)}.localnav{gap:0}.localnav a{padding:8px}.track{width:120px}.ph .act{margin-left:auto}.settingrow{gap:16px}.skel{background:#eef0f4}.notelist{flex-wrap:wrap}.notelist a{min-width:0;width:100%}}
+.filters .input.date{width:128px}.draftnote{font-size:12.5px;color:var(--review)}.content .ptabs,.view>.ptabs{margin-bottom:16px}.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 16px;max-width:640px}.seg a{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:5px;font-size:13px;color:var(--ink-2)}.report.members td{vertical-align:middle}.report .input.sm{height:30px;width:auto}
+body[data-state=""] .seg a[href="#ws-members"],body:not([data-state="deactivated"]) .seg a[href="#ws-members"]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.1)}body[data-state="deactivated"] .seg a[href="#ws-members/deactivated"]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.1)}
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="nav" data-shell-nav aria-label="主要選單">
+</nav>
+<div class="main">
+<section class="view" data-view="time">
+<div class="ph">
+<h1>工時報表</h1>
+<select class="input viewpick" aria-label="檢視" onchange="location.hash=this.value"><option value="time" selected>總覽</option><option value="time-members">依成員</option><option value="time-projects">依專案</option><option value="time-trend">趨勢</option></select>
+<div class="act">
+<a class="btn" href="#time/export" data-state-hide="unapplied applied">匯出</a><a class="btn" href="#time/applied-export" data-state-show="applied">匯出</a><a class="btn" href="#time/unapplied-export" data-state-show="unapplied">匯出</a>
+</div>
+</div>
+<div class="content">
+<div class="filters" data-state-hide="forbidden">
+<label>開始<input class="input date" value="2026/11/23" data-state-hide="unapplied applied"><input class="input date" value="2026/11/01" data-state-show="unapplied applied"></label>
+<label>結束<input class="input date" value="2026/11/29" data-state-hide="unapplied applied"><input class="input date" value="2026/11/30" data-state-show="unapplied applied"></label>
+<label>專案<select class="input">
+<option>所有可見專案</option>
+<option>Pavenro App</option>
+</select>
+</label>
+<label>成員<select class="input">
+<option>所有可見成員</option>
+<option>王小宇</option>
+</select>
+</label>
+<a class="btn" href="#time/applied">套用</a>
+<span class="draftnote" data-state-show="unapplied">條件已修改, 尚未套用；報表與匯出仍是 11/23–11/29</span>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>無法取得最新資料, 下方保留 10:30 的內容。請重試</span>
+<span class="ops">
+<a class="btn " href="#time">重新載入</a>
+</span>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span>陳小晴在 10:42 更新了設定, 你的草稿已保留。重新載入後可對照草稿重做</span>
+<span class="ops">
+<a class="btn " href="#time">用最新版重做</a>
+</span>
+</div>
+<div class="empty" data-state-show="empty">
+<b>2026/11/23–11/29 沒有有效工時紀錄</b>
+<p>可能大家還沒填報, 或紀錄都已作廢。換一段期間, 或清除專案與成員條件</p>
+<div class="ops"><a class="btn" href="#time">改成近 30 天</a><a class="btn ghost" href="#time">清除專案與成員條件</a></div>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>目前無法查看這項內容</b>
+<p>你的存取資格可能已變更, 請聯絡工作空間管理者</p>
+<a class="btn" href="index.html#home">回到今天</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div data-state-hide="empty loading forbidden">
+<div class="banner info" data-state-show="applied"><span>已套用新條件：<b>2026/11/01–11/30</b>。下方數字與匯出都改用這個範圍</span></div>
+<p class="quiet">已套用：<span data-state-hide="applied applied-export">2026/11/23–11/29</span><span data-state-show="applied applied-export">2026/11/01–11/30</span> · 所有可見專案與成員<br>Asia/Taipei 工作日 · 排除已作廢紀錄 · 比較基準：前期 <span data-state-hide="applied applied-export">2026/11/16–11/22</span><span data-state-show="applied applied-export">2026/10/02–10/31</span>, 同權限範圍 · 單位：分鐘（附小時） · Epic 與子卡工時各筆只計一次</p>
+
+<p class="quiet" data-state-show="exported">CSV 已準備完成 · 12 筆有效紀錄 · 已依相同條件重新核對權限</p>
+<table class="report">
+<thead>
+<tr>
+<th>期間</th>
+<th>有效工時</th>
+<th>有效紀錄</th>
+</tr>
+</thead>
+<tbody data-state-show="applied">
+<tr><td data-label="期間">本期 11/01–11/30</td><td data-label="有效工時">5,880 分鐘（98 小時）</td><td data-label="有效紀錄">49 筆</td></tr>
+<tr><td data-label="期間">前期 10/02–10/31</td><td data-label="有效工時">5,160 分鐘（86 小時）</td><td data-label="有效紀錄">43 筆</td></tr>
+<tr><td data-label="期間">同範圍比較</td><td data-label="有效工時">增加 720 分鐘（12 小時）</td><td data-label="有效紀錄">增加 6 筆</td></tr>
+</tbody>
+<tbody data-state-hide="applied applied-export">
+<tr>
+<td data-label="期間">本期 11/23–11/29</td>
+<td data-label="有效工時">1,440 分鐘（24 小時）</td>
+<td data-label="有效紀錄">12 筆</td>
+</tr>
+<tr>
+<td data-label="期間">前期 11/16–11/22</td>
+<td data-label="有效工時">1,200 分鐘（20 小時）</td>
+<td data-label="有效紀錄">10 筆</td>
+</tr>
+<tr>
+<td data-label="期間">同範圍比較</td>
+<td data-label="有效工時">增加 240 分鐘（4 小時）</td>
+<td data-label="有效紀錄">增加 2 筆</td>
+</tr>
+</tbody>
+</table>
+<div class="section">
+<h2>有效工時明細</h2>
+<table class="report">
+<thead>
+<tr>
+<th>工作日</th>
+<th>卡片／專案</th>
+<th>成員</th>
+<th>分鐘</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="工作日">11/23</td>
+<td data-label="卡片／專案">PV-104 · Pavenro App</td>
+<td data-label="成員">王小宇</td>
+<td data-label="分鐘">240</td>
+</tr>
+<tr>
+<td data-label="工作日">11/24</td>
+<td data-label="卡片／專案">PV-097 · Pavenro App</td>
+<td data-label="成員">陳小晴</td>
+<td data-label="分鐘">180</td>
+</tr>
+<tr>
+<td data-label="工作日">11/25</td>
+<td data-label="卡片／專案">WEB-32 · 官網與文件</td>
+<td data-label="成員">林小安</td>
+<td data-label="分鐘">120</td>
+</tr>
+</tbody>
+</table>
+<p class="quiet">顯示 1–3 / <span data-state-hide="applied applied-export">12 筆</span><span data-state-show="applied applied-export">49 筆</span> · <button class="btn" disabled>上一頁</button> 第 1 / <span data-state-hide="applied applied-export">4</span><span data-state-show="applied applied-export">17</span> 頁 <button class="btn" disabled>下一頁</button>
+</p>
+</div>
+</div>
+</div>
+<div class="scrim" data-state-show="export applied-export">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="匯出工時 CSV">
+<header>
+<h2>匯出工時 CSV</h2>
+</header>
+<div class="body">
+<p>匯出畫面上已套用條件的有效紀錄</p>
+<p class="quiet" data-state-show="export">2026/11/23–11/29 · 所有可見專案與成員 · 12 筆<br>1,440 分鐘 · Asia/Taipei 工作日<br>產出時重新核對權限與資料</p>
+<p class="quiet" data-state-show="applied-export">2026/11/01–11/30 · 所有可見專案與成員 · 49 筆<br>5,880 分鐘 · Asia/Taipei 工作日<br>產出時重新核對權限與資料</p>
+</div>
+<footer>
+<a class="btn" href="#time" data-close>取消</a>
+<a class="btn pri" href="#time/exported">匯出 CSV</a>
+</footer>
+</div>
+</div>
+<div class="scrim" data-state-show="unapplied-export">
+<div class="dialog" role="dialog" aria-modal="true" aria-label="條件尚未套用">
+<header>
+<h2>條件尚未套用</h2>
+</header>
+<div class="body">
+<p>你改了期間, 但還沒套用。要匯出哪一段？</p>
+<p class="quiet">畫面上（已套用）：2026/11/23–11/29 · 12 筆<br>剛改的（未套用）：2026/11/01–11/30</p>
+</div>
+<footer>
+<a class="btn" href="#time/unapplied" data-close>取消</a>
+<a class="btn" href="#time/exported">匯出 11/23–11/29</a>
+<a class="btn pri" href="#time/applied">先套用 11/01–11/30 再看</a>
+</footer>
+</div>
+</div>
+</section>
+<section class="view" data-view="time-members">
+<div class="ph">
+<h1>工時報表</h1>
+<select class="input viewpick" aria-label="檢視" onchange="location.hash=this.value"><option value="time">總覽</option><option value="time-members" selected>依成員</option><option value="time-projects">依專案</option><option value="time-trend">趨勢</option></select>
+<div class="act">
+<a class="btn " href="#time/export">匯出</a>
+</div>
+</div>
+<div class="content">
+<div class="filters" data-state-hide="forbidden">
+<label>開始<input class="input date" value="2026/11/23" data-state-hide="unapplied applied"><input class="input date" value="2026/11/01" data-state-show="unapplied applied"></label>
+<label>結束<input class="input date" value="2026/11/29" data-state-hide="unapplied applied"><input class="input date" value="2026/11/30" data-state-show="unapplied applied"></label>
+<label>專案<select class="input">
+<option>所有可見專案</option>
+<option>Pavenro App</option>
+</select>
+</label>
+<label>成員<select class="input">
+<option>所有可見成員</option>
+<option>王小宇</option>
+</select>
+</label>
+<a class="btn" href="#time-members/applied">套用</a>
+<span class="draftnote" data-state-show="unapplied">條件已修改, 尚未套用；報表與匯出仍是 11/23–11/29</span>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>無法取得最新資料, 下方保留 10:30 的內容。請重試</span>
+<span class="ops">
+<a class="btn " href="#time-members">重新載入</a>
+</span>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span>陳小晴在 10:42 更新了設定, 你的草稿已保留。重新載入後可對照草稿重做</span>
+<span class="ops">
+<a class="btn " href="#time-members">用最新版重做</a>
+</span>
+</div>
+<div class="empty" data-state-show="empty">
+<b>這段期間沒有成員填報工時</b>
+<p>只列出你有權查看的成員。換一段期間, 或清除成員條件</p>
+<div class="ops"><a class="btn" href="#time-members">改成近 30 天</a><a class="btn ghost" href="#time-members">清除專案與成員條件</a></div>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>目前無法查看這項內容</b>
+<p>你的存取資格可能已變更, 請聯絡工作空間管理者</p>
+<a class="btn" href="index.html#home">回到今天</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div data-state-hide="empty loading forbidden">
+<div class="banner info" data-state-show="applied"><span>已套用新條件：<b>2026/11/01–11/30</b>。下方數字與匯出都改用這個範圍</span></div>
+<p class="quiet">已套用：<span data-state-hide="applied applied-export">2026/11/23–11/29</span><span data-state-show="applied applied-export">2026/11/01–11/30</span> · 所有可見專案與成員<br>Asia/Taipei 工作日 · 排除已作廢紀錄 · 比較基準：前期 2026/11/16–11/22, 同權限範圍 · 單位：分鐘（附小時） · Epic 與子卡工時各筆只計一次</p>
+<table class="report">
+<thead>
+<tr>
+<th>成員</th>
+<th>本期投入／本期總量 1,440 分鐘</th>
+<th>前期投入</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="成員">王小宇</td>
+<td data-label="本期投入／本期總量 1,440 分鐘">
+<span class="track">
+<i style="width:41.66666666666667%">
+</i>
+</span>600 分鐘（10 小時）</td>
+<td data-label="前期投入">480 分鐘</td>
+</tr>
+<tr>
+<td data-label="成員">陳小晴</td>
+<td data-label="本期投入／本期總量 1,440 分鐘">
+<span class="track">
+<i style="width:33.33333333333333%">
+</i>
+</span>480 分鐘（8 小時）</td>
+<td data-label="前期投入">420 分鐘</td>
+</tr>
+<tr>
+<td data-label="成員">林小安</td>
+<td data-label="本期投入／本期總量 1,440 分鐘">
+<span class="track">
+<i style="width:25.0%">
+</i>
+</span>360 分鐘（6 小時）</td>
+<td data-label="前期投入">300 分鐘</td>
+</tr>
+</tbody>
+</table>
+<p class="quiet">依成員姓名排列。投入是已填有效工時, 不換算績效、利用率或可用產能</p>
+</div>
+</div>
+</section>
+<section class="view" data-view="time-projects">
+<div class="ph">
+<h1>工時報表</h1>
+<select class="input viewpick" aria-label="檢視" onchange="location.hash=this.value"><option value="time">總覽</option><option value="time-members">依成員</option><option value="time-projects" selected>依專案</option><option value="time-trend">趨勢</option></select>
+<div class="act">
+<a class="btn " href="#time/export">匯出</a>
+</div>
+</div>
+<div class="content">
+<div class="filters" data-state-hide="forbidden">
+<label>開始<input class="input date" value="2026/11/23" data-state-hide="unapplied applied"><input class="input date" value="2026/11/01" data-state-show="unapplied applied"></label>
+<label>結束<input class="input date" value="2026/11/29" data-state-hide="unapplied applied"><input class="input date" value="2026/11/30" data-state-show="unapplied applied"></label>
+<label>專案<select class="input">
+<option>所有可見專案</option>
+<option>Pavenro App</option>
+</select>
+</label>
+<label>成員<select class="input">
+<option>所有可見成員</option>
+<option>王小宇</option>
+</select>
+</label>
+<a class="btn" href="#time-projects/applied">套用</a>
+<span class="draftnote" data-state-show="unapplied">條件已修改, 尚未套用；報表與匯出仍是 11/23–11/29</span>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>無法取得最新資料, 下方保留 10:30 的內容。請重試</span>
+<span class="ops">
+<a class="btn " href="#time-projects">重新載入</a>
+</span>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span>陳小晴在 10:42 更新了設定, 你的草稿已保留。重新載入後可對照草稿重做</span>
+<span class="ops">
+<a class="btn " href="#time-projects">用最新版重做</a>
+</span>
+</div>
+<div class="empty" data-state-show="empty">
+<b>這段期間沒有專案有工時</b>
+<p>只列出你有權查看的專案。換一段期間, 或清除專案條件</p>
+<div class="ops"><a class="btn" href="#time-projects">改成近 30 天</a><a class="btn ghost" href="#time-projects">清除專案與成員條件</a></div>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>目前無法查看這項內容</b>
+<p>你的存取資格可能已變更, 請聯絡工作空間管理者</p>
+<a class="btn" href="index.html#home">回到今天</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div data-state-hide="empty loading forbidden">
+<div class="banner info" data-state-show="applied"><span>已套用新條件：<b>2026/11/01–11/30</b>。下方數字與匯出都改用這個範圍</span></div>
+<p class="quiet">已套用：<span data-state-hide="applied applied-export">2026/11/23–11/29</span><span data-state-show="applied applied-export">2026/11/01–11/30</span> · 所有可見專案與成員<br>Asia/Taipei 工作日 · 排除已作廢紀錄 · 比較基準：前期 2026/11/16–11/22, 同權限範圍 · 單位：分鐘（附小時） · Epic 與子卡工時各筆只計一次</p>
+<table class="report">
+<thead>
+<tr>
+<th>專案</th>
+<th>本期投入／本期總量 1,440 分鐘</th>
+<th>前期投入</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="專案">Pavenro App</td>
+<td data-label="本期投入／本期總量 1,440 分鐘">
+<span class="track">
+<i style="width:75.0%">
+</i>
+</span>1,080 分鐘（18 小時）</td>
+<td data-label="前期投入">900 分鐘</td>
+</tr>
+<tr>
+<td data-label="專案">官網與文件</td>
+<td data-label="本期投入／本期總量 1,440 分鐘">
+<span class="track">
+<i style="width:25.0%">
+</i>
+</span>360 分鐘（6 小時）</td>
+<td data-label="前期投入">300 分鐘</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="view" data-view="time-trend">
+<div class="ph">
+<h1>工時報表</h1>
+<select class="input viewpick" aria-label="檢視" onchange="location.hash=this.value"><option value="time">總覽</option><option value="time-members">依成員</option><option value="time-projects">依專案</option><option value="time-trend" selected>趨勢</option></select>
+<div class="act">
+<a class="btn " href="#time/export">匯出</a>
+</div>
+</div>
+<div class="content">
+<div class="filters" data-state-hide="forbidden">
+<label>開始<input class="input date" value="2026/11/23" data-state-hide="unapplied applied"><input class="input date" value="2026/11/01" data-state-show="unapplied applied"></label>
+<label>結束<input class="input date" value="2026/11/29" data-state-hide="unapplied applied"><input class="input date" value="2026/11/30" data-state-show="unapplied applied"></label>
+<label>專案<select class="input">
+<option>所有可見專案</option>
+<option>Pavenro App</option>
+</select>
+</label>
+<label>成員<select class="input">
+<option>所有可見成員</option>
+<option>王小宇</option>
+</select>
+</label>
+<a class="btn" href="#time-trend/applied">套用</a>
+<span class="draftnote" data-state-show="unapplied">條件已修改, 尚未套用；報表與匯出仍是 11/23–11/29</span>
+</div>
+<div class="banner bad" data-state-show="error">
+<span>無法取得最新資料, 下方保留 10:30 的內容。請重試</span>
+<span class="ops">
+<a class="btn " href="#time-trend">重新載入</a>
+</span>
+</div>
+<div class="banner warn" data-state-show="conflict">
+<span>陳小晴在 10:42 更新了設定, 你的草稿已保留。重新載入後可對照草稿重做</span>
+<span class="ops">
+<a class="btn " href="#time-trend">用最新版重做</a>
+</span>
+</div>
+<div class="empty" data-state-show="empty">
+<b>這段期間每天都沒有有效工時</b>
+<p>空日會顯示 0；整段期間都沒有紀錄時才出現這個畫面。換一段期間再看</p>
+<div class="ops"><a class="btn" href="#time-trend">改成近 30 天</a><a class="btn ghost" href="#time-trend">清除專案與成員條件</a></div>
+</div>
+<div class="empty" data-state-show="forbidden">
+<b>目前無法查看這項內容</b>
+<p>你的存取資格可能已變更, 請聯絡工作空間管理者</p>
+<a class="btn" href="index.html#home">回到今天</a>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中">
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+<div>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+<span class="skel">
+</span>
+</div>
+</div>
+<div data-state-hide="empty loading forbidden">
+<div class="banner info" data-state-show="applied"><span>已套用新條件：<b>2026/11/01–11/30</b>。下方數字與匯出都改用這個範圍</span></div>
+<p class="quiet">已套用：<span data-state-hide="applied applied-export">2026/11/23–11/29</span><span data-state-show="applied applied-export">2026/11/01–11/30</span> · 所有可見專案與成員<br>Asia/Taipei 工作日 · 排除已作廢紀錄 · 比較基準：前期 2026/11/16–11/22, 同權限範圍 · 單位：分鐘（附小時） · Epic 與子卡工時各筆只計一次</p>
+<table class="report">
+<thead>
+<tr>
+<th>工作日</th>
+<th>本期有效工時</th>
+<th>前週同星期</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="工作日">11/23</td>
+<td data-label="本期有效工時">240 分鐘</td>
+<td data-label="前週同星期">180 分鐘</td>
+</tr>
+<tr>
+<td data-label="工作日">11/24</td>
+<td data-label="本期有效工時">360 分鐘</td>
+<td data-label="前週同星期">240 分鐘</td>
+</tr>
+<tr>
+<td data-label="工作日">11/25</td>
+<td data-label="本期有效工時">180 分鐘</td>
+<td data-label="前週同星期">180 分鐘</td>
+</tr>
+<tr>
+<td data-label="工作日">11/26</td>
+<td data-label="本期有效工時">300 分鐘</td>
+<td data-label="前週同星期">300 分鐘</td>
+</tr>
+<tr>
+<td data-label="工作日">11/27</td>
+<td data-label="本期有效工時">360 分鐘</td>
+<td data-label="前週同星期">300 分鐘</td>
+</tr>
+<tr>
+<td data-label="工作日">11/28</td>
+<td data-label="本期有效工時">0 分鐘</td>
+<td data-label="前週同星期">0 分鐘</td>
+</tr>
+<tr>
+<td data-label="工作日">11/29</td>
+<td data-label="本期有效工時">0 分鐘</td>
+<td data-label="前週同星期">0 分鐘</td>
+</tr>
+</tbody>
+</table>
+<p class="quiet">0 分鐘：已成功取得該日資料, 沒有有效工時紀錄。空日不代表未工作；整段查無資料時另顯示「沒有資料」, 不補成 0</p>
+</div>
+</div>
+</section>
+<section class="view" data-view="ws-general">
+<div class="ph">
+<h1>工作空間設定</h1>
+<div class="act" data-state-hide="forbidden readonly loading">
+<span class="muted" data-state-hide="conflict">有 1 項未儲存的變更</span>
+<a class="btn pri" href="#ws-general">儲存</a>
+</div>
+</div>
+<nav class="ptabs" aria-label="工作空間設定分類"><a href="#ws-general" class="on">一般與寄信</a><a href="#ws-members">成員與邀請</a></nav>
+<div class="content">
+<div class="banner" data-state-show="readonly"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>你是<b>一般成員</b>, 可以查看名稱與時區；修改需要工作空間管理者。寄信設定只有擁有者與管理者看得到</span></div>
+<div class="banner warn" data-state-show="conflict"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span><b>陳小晴</b> 在 10:42 把 SMTP 連接埠從 587 改成 465、加密方式改成 SMTPS。你改的寄件人名稱還沒存</span><span class="ops"><a class="btn" href="#ws-general/conflict">看差異</a><a class="btn pri" href="#ws-general">載入最新版並帶回我的修改</a></span></div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有工作空間設定的權限</b>
+<p>只有工作空間擁有者與管理者能查看寄信設定。名稱與時區可以請 陳小晴 協助修改</p>
+<div class="ops"><a class="btn" href="index.html#home">回到今天</a></div>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中"><div><span class="skel w60"></span><span class="skel w40"></span><span class="skel w60"></span><span class="skel w40"></span></div><div><span class="skel w80"></span><span class="skel w40"></span><span class="skel w60"></span><span class="skel w40"></span></div><div><span class="skel w60"></span><span class="skel w40"></span><span class="skel w60"></span><span class="skel w40"></span></div></div>
+<div data-state-hide="loading forbidden">
+<div class="section">
+<h2>工作空間</h2>
+<div class="formrow">
+<div class="field"><label for="wg1">名稱</label><input id="wg1" class="input" value="晨光工作室"></div>
+<div class="field"><label for="wg2">顯示時區</label><select id="wg2" class="input"><option>Asia/Taipei（UTC+8）</option><option>Asia/Tokyo（UTC+9）</option><option>UTC</option></select><span class="hint">只影響日期與時間的顯示。工時的工作日固定依 Asia/Taipei 計算, 不會因此改變</span></div>
+</div>
+</div>
+<div class="section" data-state-hide="readonly">
+<h2>寄信（SMTP）</h2>
+<p>任務通知用這組 SMTP 寄出；啟用前要先測試成功。系統信（啟用、重設密碼）使用平台 SMTP, 不受這裡影響</p>
+<div class="formrow">
+<div class="field"><label for="ws1">SMTP 主機</label><input id="ws1" class="input" value="smtp.morning.example"></div>
+<div class="field"><label for="ws2">連接埠</label><input id="ws2" class="input" value="587"><span class="err" data-state-show="conflict">最新版是 465</span></div>
+</div>
+<div class="formrow">
+<div class="field"><label for="ws3">加密方式</label><select id="ws3" class="input"><option>STARTTLS</option><option>SMTPS（SSL／TLS）</option><option>不加密（僅本機）</option></select></div>
+<div class="field"><label for="ws4">SMTP 帳號</label><input id="ws4" class="input" value="notify@morning.example"></div>
+</div>
+<div class="formrow">
+<div class="field"><label for="ws5">SMTP 密碼</label><input id="ws5" class="input" type="password" value="" placeholder="已設定, 留空沿用" autocomplete="new-password"><span class="hint">已存的密碼不會顯示。<button class="btn ghost" style="height:auto;padding:0">清除已存密碼</button></span></div>
+<div class="field"><label for="ws6">寄件人信箱</label><input id="ws6" class="input" value="notify@morning.example"></div>
+</div>
+<div class="formrow">
+<div class="field"><label for="ws7">寄件人名稱</label><input id="ws7" class="input" value="晨光工作室 · Pavenro"></div>
+<div class="field"><label>測試</label><div class="actions"><a class="btn" href="#ws-general/tested">測試 SMTP 連線</a><span class="muted" data-state-hide="tested error">上次測試：11/28 成功</span></div></div>
+</div>
+<div class="banner" data-state-show="tested" style="margin:0 0 12px"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg><span>SMTP 連線測試成功（12/3 10:46）。現在可以啟用任務通知寄信</span></div>
+<div class="banner bad" data-state-show="error" style="margin:0 0 12px"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>測試失敗：連到 smtp.morning.example:587 逾時。請確認連接埠與加密方式；寄信維持原本的設定, 沒有被改動</span><span class="ops"><a class="btn" href="#ws-general/tested">再測一次</a></span></div>
+<label class="check"><input type="checkbox" checked> 啟用任務通知寄信</label>
+<h3 style="font-size:13.5px;margin:16px 0 6px">要寄信的通知</h3>
+<div class="checks">
+<label class="check"><input type="checkbox" checked> 被指派</label>
+<label class="check"><input type="checkbox" checked> 被提及</label>
+<label class="check"><input type="checkbox"> 新留言</label>
+<label class="check"><input type="checkbox"> 狀態變更</label>
+<label class="check"><input type="checkbox" checked> 改成待驗收或已結案</label>
+<label class="check"><input type="checkbox" checked> Epic 需要重新確認</label>
+</div>
+<p class="quiet">關掉的類型不會寄信, 站內通知照常；紙條通知不受影響。各專案還可以在專案設定裡再關掉</p>
+</div>
+</div>
+</div>
+</section>
+<section class="view" data-view="ws-members">
+<div class="ph">
+<h1>工作空間設定</h1>
+<div class="act" data-state-hide="forbidden loading">
+<a class="btn" href="#ws-members/invite" data-state-hide="full">邀請成員</a>
+<button class="btn" disabled data-state-show="full">有效成員已滿 5 / 5</button>
+</div>
+</div>
+<nav class="ptabs" aria-label="工作空間設定分類"><a href="#ws-general">一般與寄信</a><a href="#ws-members" class="on">成員與邀請</a></nav>
+<div class="content">
+<div class="banner bad" data-state-show="error"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>成員清單載入失敗, 畫面是 10:30 的資料</span><span class="ops"><a class="btn" href="#ws-members">重試</a></span></div>
+<div class="banner warn" data-state-show="conflict"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span><b>陳小晴</b> 在 10:42 已把 林小安 改成管理者。你剛選的「成員」沒有套用</span><span class="ops"><a class="btn" href="#ws-members">保留管理者</a><a class="btn pri" href="#ws-members">仍改成成員</a></span></div>
+<div class="banner warn" data-state-show="full"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span>有效成員已達 5 / 5 位（含擁有者）。既有成員照常管理；要邀請新成員, 先停用一位或等待邀請到期</span></div>
+<div class="empty" data-state-show="forbidden">
+<b>你沒有成員管理權限</b>
+<p>只有工作空間擁有者與管理者能管理成員與邀請。專案成員請到各專案的成員頁</p>
+<div class="ops"><a class="btn" href="index.html#home">回到今天</a></div>
+</div>
+<div class="skelrows" data-state-show="loading" aria-label="載入中"><div><span class="skel w60"></span><span class="skel w40"></span><span class="skel w60"></span><span class="skel w40"></span></div><div><span class="skel w80"></span><span class="skel w40"></span><span class="skel w60"></span><span class="skel w40"></span></div><div><span class="skel w60"></span><span class="skel w40"></span><span class="skel w60"></span><span class="skel w40"></span></div></div>
+<div data-state-hide="loading forbidden">
+<div class="section">
+<h2>成員 <span class="muted" style="font-weight:400"><span data-state-hide="full">有效 3 / 5 位</span><span data-state-show="full">有效 5 / 5 位</span> · 含擁有者, 待接受邀請不佔名額</span></h2>
+<div class="filters">
+<div class="seg" role="group" aria-label="成員狀態"><a href="#ws-members" class="" >有效</a><a href="#ws-members/deactivated">已停用 1</a></div>
+<input class="input" style="max-width:240px" placeholder="姓名或信箱" aria-label="搜尋工作空間成員">
+</div>
+<table class="report members" data-state-hide="deactivated">
+<thead><tr><th>成員</th><th>工作空間角色</th><th>操作</th></tr></thead>
+<tbody>
+<tr><td data-label="成員"><b>王小宇</b><br><span class="meta">yu.wang@morning.example</span></td><td data-label="工作空間角色">擁有者</td><td data-label="操作"><span class="meta">擁有者不能停用或改角色</span></td></tr>
+<tr><td data-label="成員"><b>陳小晴</b><br><span class="meta">qing.chen@morning.example</span></td><td data-label="工作空間角色"><select class="input sm"><option>管理者</option><option>成員</option></select></td><td data-label="操作"><button class="btn danger">停用</button></td></tr>
+<tr><td data-label="成員"><b>林小安</b><br><span class="meta">an.lin@morning.example</span></td><td data-label="工作空間角色"><select class="input sm"><option>成員</option><option>管理者</option></select></td><td data-label="操作"><a class="btn danger" href="#ws-members/deactivate">停用</a></td></tr>
+<tr data-state-show="full"><td data-label="成員"><b>周小敏</b><br><span class="meta">min.zhou@morning.example</span></td><td data-label="工作空間角色"><select class="input sm"><option>成員</option><option>管理者</option></select></td><td data-label="操作"><button class="btn danger">停用</button></td></tr>
+<tr data-state-show="full"><td data-label="成員"><b>黃小杰</b><br><span class="meta">jie.huang@morning.example</span></td><td data-label="工作空間角色"><select class="input sm"><option>成員</option><option>管理者</option></select></td><td data-label="操作"><button class="btn danger">停用</button></td></tr>
+</tbody>
+</table>
+<table class="report members" data-state-show="deactivated">
+<thead><tr><th>成員</th><th>停用時間</th><th>操作</th></tr></thead>
+<tbody>
+<tr><td data-label="成員"><b>吳小芸</b><br><span class="meta">yun.wu@morning.example</span></td><td data-label="停用時間">11/14 · 王小宇 停用</td><td data-label="操作"><a class="btn" href="#ws-members">恢復</a></td></tr>
+</tbody>
+</table>
+<p class="quiet" data-state-show="deactivated">停用的成員不能登入這個工作空間, 卡片、留言與工時都保留。恢復時會重新檢查 5 位有效成員上限</p>
+</div>
+<div class="section" data-state-hide="deactivated">
+<h2>待接受邀請</h2>
+<table class="report" data-state-hide="empty">
+<thead><tr><th>受邀信箱</th><th>工作空間角色</th><th>期限與操作</th></tr></thead>
+<tbody>
+<tr><td data-label="受邀信箱">min.zhou@morning.example</td><td data-label="工作空間角色">成員</td><td data-label="期限與操作">12/10 到期 · <a class="btn" href="#ws-members/resent">重寄</a> <a class="btn" href="#ws-members/revoke">撤回</a></td></tr>
+</tbody>
+</table>
+<p class="quiet" data-state-show="empty">目前沒有待接受的邀請。<a class="tlink" href="#ws-members/invite">邀請成員</a></p>
+<p class="quiet" data-state-show="resent">已重寄給 min.zhou@morning.example, 期限延到 12/10, 舊連結失效</p>
+</div>
+</div>
+</div>
+<div class="scrim" data-state-show="invite">
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="wiT">
+<header><h2 id="wiT">邀請加入晨光工作室</h2><a class="ib" href="#ws-members" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a></header>
+<div class="body">
+<div class="field"><label for="wi1">受邀信箱</label><input id="wi1" class="input" value="min.zhou@morning.example"></div>
+<div class="field"><label for="wi2">工作空間角色</label><select id="wi2" class="input"><option>成員</option><option>管理者</option></select><span class="hint">加入後不會自動取得專案角色, 到各專案的成員頁加入</span></div>
+<p class="quiet">邀請 7 天內有效；接受時再檢查有效成員上限（目前 3 / 5）</p>
+</div>
+<footer><a class="btn" href="#ws-members" data-close>取消</a><a class="btn pri" href="#ws-members/resent">寄出邀請</a></footer>
+</div>
+</div>
+<div class="scrim" data-state-show="revoke">
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="wrT">
+<header><h2 id="wrT">撤回給 min.zhou@morning.example 的邀請</h2><a class="ib" href="#ws-members" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a></header>
+<div class="body"><p class="sub" style="margin:0">邀請連結會立即失效, 不影響現有成員。之後可以重新邀請</p></div>
+<footer><a class="btn" href="#ws-members" data-close>取消</a><a class="btn danger pri" href="#ws-members/empty">撤回</a></footer>
+</div>
+</div>
+<div class="scrim" data-state-show="deactivate">
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="wdT">
+<header><h2 id="wdT">停用 林小安</h2><a class="ib" href="#ws-members" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a></header>
+<div class="body">
+<p class="sub" style="margin:0 0 12px">林小安 會立即登出, 不能再進入晨光工作室。指派給他的 6 張卡、留言與工時都保留, 可以之後再恢復</p>
+<div class="banner info" style="margin:0"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span>停用後有效成員變成 2 / 5, 可以再邀請新成員</span></div>
+</div>
+<footer><a class="btn" href="#ws-members" data-close>取消</a><a class="btn danger pri" href="#ws-members/deactivated">停用</a></footer>
+</div>
+</div>
+</section>
+</div>
+</div>
+<script type="application/json" id="screens">[
+  {"id": "time", "hash": "time"},
+  {"id": "time-empty", "hash": "time/empty"},
+  {"id": "time-loading", "hash": "time/loading"},
+  {"id": "time-error", "hash": "time/error"},
+  {"id": "time-forbidden", "hash": "time/forbidden"},
+  {"id": "time-export", "hash": "time/export"},
+  {"id": "time-unapplied", "hash": "time/unapplied"},
+  {"id": "time-exported", "hash": "time/exported"},
+  {"id": "time-members", "hash": "time-members"},
+  {"id": "time-members-empty", "hash": "time-members/empty"},
+  {"id": "time-projects", "hash": "time-projects"},
+  {"id": "time-projects-empty", "hash": "time-projects/empty"},
+  {"id": "time-trend", "hash": "time-trend"},
+  {"id": "time-trend-empty", "hash": "time-trend/empty"},
+  {"id": "ws-general", "hash": "ws-general"},
+  {"id": "ws-general-conflict", "hash": "ws-general/conflict"},
+  {"id": "ws-general-error", "hash": "ws-general/error"},
+  {"id": "ws-general-forbidden", "hash": "ws-general/forbidden"},
+  {"id": "ws-members", "hash": "ws-members"},
+  {"id": "ws-members-empty", "hash": "ws-members/empty"},
+  {"id": "ws-members-loading", "hash": "ws-members/loading"},
+  {"id": "ws-members-error", "hash": "ws-members/error"},
+  {"id": "ws-members-conflict", "hash": "ws-members/conflict"},
+  {"id": "ws-members-forbidden", "hash": "ws-members/forbidden"},
+  {"id": "ws-members-invite", "hash": "ws-members/invite"},
+  {"id": "ws-members-resent", "hash": "ws-members/resent"},
+  {"id": "ws-members-revoke", "hash": "ws-members/revoke"},
+  {"id": "ws-members-full", "hash": "ws-members/full"},
+  {"id": "time-unapplied-export", "hash": "time/unapplied-export"},
+  {"id": "time-applied", "hash": "time/applied"},
+  {"id": "ws-general-readonly", "hash": "ws-general/readonly"},
+  {"id": "ws-general-tested", "hash": "ws-general/tested"},
+  {"id": "ws-general-loading", "hash": "ws-general/loading"},
+  {"id": "ws-members-deactivate", "hash": "ws-members/deactivate"},
+  {"id": "ws-members-deactivated", "hash": "ws-members/deactivated"},
+  {"id": "time-applied-export", "hash": "time/applied-export"}
+]</script>
+<script src="shared/shell.js">
+</script>
+<script>Shell.init({"defaultView": "time", "navOf": {"time": "time", "time-members": "time", "time-projects": "time", "time-trend": "time", "ws-general": "workspace", "ws-members": "workspace"}, "aliases": {"time-analysis": "time"}});
+ if(location.hash==='#inbox/allread'){document.querySelectorAll('.actions a').forEach(a=>a.textContent=a.textContent.replace(/\d+ 則未讀/,'0 則未讀'))}document.addEventListener('click',e=>{const b=e.target.closest('[data-read]');if(b){document.querySelectorAll('.rowitem.unread').forEach(x=>{x.classList.remove('unread');x.querySelector('.readlabel').textContent='已讀'});b.textContent='全部已讀';b.disabled=true;location.hash='inbox/allread'}});
+ document.addEventListener('input',e=>{if(e.target.closest('.filters')&&!location.hash.includes('/unapplied'))location.hash=location.hash.split('/')[0].slice(1)+'/unapplied'});
+</script>
+</body>
+</html>

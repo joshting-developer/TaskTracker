@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pavenro 設計稿 · 公開頁、登入、帳戶、管理後台</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* 本頁專屬：公開頁、登入註冊、密碼恢復、邀請、帳戶彈窗、平台管理後台
+   建議提升為共用：.seg（分段切換）、.block（整寬按鈕）、.mono-box（一次性密文）、.stats（橫排數字）、.bars（簡單柱狀圖） */
+
+/* 沒有登入的畫面與管理後台不顯示產品主選單 */
+body.bare .app { display: block; background: #fff; }
+body.bare .nav { display: none; }
+
+/* 共用小元件 */
+.mono-box { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); font: 13px var(--mono); }
+.mono-box code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mono-box .btn { height: 28px; font: 13px var(--sans); }
+select.input.sm { height: 30px; width: auto; font-size: 13px; }
+
+/* 訪客頂列 */
+.gtop { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 32px; border-bottom: 1px solid var(--line); background: #fff; }
+.gtop .logo { height: 26px; margin-right: 20px; }
+.gtop .gl { display: flex; gap: 2px; }
+.gtop .gl a { padding: 6px 10px; border-radius: 6px; color: var(--ink-2); font-size: 13.5px; }
+.gtop .gl a:hover { background: var(--hover); color: var(--ink); }
+.gtop .gl a.on { color: var(--ink); font-weight: 600; }
+.gtop .right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.gtop .draft { margin-left: 8px; }
+
+/* 登入／註冊／恢復：左側表單, 右側產品畫面 */
+.auth { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); min-height: calc(100vh - 56px); }
+.auth .form-col { padding: 56px 48px 48px 64px; }
+.auth .form-col > * { max-width: 380px; }
+.auth h1 { margin: 0 0 6px; font-size: 22px; line-height: 1.35; font-weight: 700; }
+.auth .lead { margin: 0 0 24px; color: var(--ink-2); }
+.auth .lead b { color: var(--ink); font-weight: 600; }
+.auth .field { max-width: none; }
+.auth .pwrow { display: flex; justify-content: space-between; align-items: baseline; }
+.auth .pwrow a { font-size: 12.5px; }
+.auth .banner { margin: 0 0 16px; }
+.auth .alt { margin-top: 20px; font-size: 13.5px; color: var(--ink-2); }
+.help { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); }
+.help h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.help ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13.5px; }
+.help li { display: flex; gap: 8px; align-items: baseline; }
+.help li .muted { font-size: 12.5px; }
+.done-mark { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #e7f6ee; color: var(--done); margin-bottom: 12px; }
+.done-mark.warn { background: #fff3dc; color: var(--review); }
+.done-mark.bad { background: #fdecec; color: var(--blocked); }
+.done-mark .i { width: 18px; height: 18px; }
+.preview-col { background: var(--nav); border-left: 1px solid var(--line); padding: 56px 0 0 48px; overflow: hidden; }
+.preview-col img { display: block; width: 1100px; max-width: none; border: 1px solid var(--line); border-right: 0; border-bottom: 0; border-radius: 8px 0 0 0; box-shadow: 0 8px 24px rgba(16, 24, 40, .08); }
+.preview-col p { margin: 0 0 12px; font-size: 13px; color: var(--ink-3); }
+
+/* 邀請 */
+.invite-ws { display: flex; align-items: center; gap: 12px; padding: 16px 0; margin: 0 0 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.invite-ws .wsmark { width: 40px; height: 40px; border-radius: 8px; background: #e9f0ff; color: var(--link-2); display: grid; place-items: center; font-weight: 700; flex: none; }
+.invite-ws b { display: block; font-size: 15px; }
+.invite-ws span { font-size: 13px; color: var(--ink-3); }
+.kv { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 6px 12px; margin: 0 0 20px; font-size: 13.5px; }
+.kv dt { color: var(--ink-3); }
+.kv dd { margin: 0; }
+.btnrow { display: flex; gap: 8px; }
+.btnrow .btn { height: 36px; }
+.btnrow .btn.pri { flex: 1; justify-content: center; }
+
+/* 公開首頁 */
+.hero { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 48px; padding: 64px 0 0 64px; border-bottom: 1px solid var(--line); overflow: hidden; }
+.hero h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.3; font-weight: 700; letter-spacing: 0; }
+.hero .lead { margin: 0 0 24px; font-size: 16px; color: var(--ink-2); line-height: 1.7; }
+.hero .ctas { display: flex; align-items: center; gap: 16px; margin-bottom: 32px; }
+.hero .ctas .btn.pri { height: 40px; padding: 0 18px; font-size: 14.5px; }
+.hero .facts { margin: 0; padding: 16px 0 48px; border-top: 1px solid var(--line); display: grid; gap: 8px; font-size: 13.5px; color: var(--ink-2); list-style: none; }
+.hero .facts li { display: flex; gap: 8px; }
+.hero .facts .i { color: var(--done); margin-top: 3px; }
+.hero .shot { align-self: end; max-height: 560px; overflow: hidden; }
+.hero .shot img { display: block; width: 1100px; max-width: none; border: 1px solid var(--line); border-right: 0; border-bottom: 0; border-radius: 8px 0 0 0; box-shadow: 0 8px 24px rgba(16, 24, 40, .08); }
+.pub { padding: 0 64px; }
+.pub section { padding: 48px 0; border-bottom: 1px solid var(--line); }
+.pub h2 { margin: 0 0 24px; font-size: 22px; font-weight: 700; }
+.frow { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1fr); gap: 32px; padding: 20px 0; border-top: 1px solid var(--line); }
+.frow:first-of-type { border-top: 0; }
+.frow h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.frow h3 .i { color: var(--link); }
+.frow .q { margin: 0 0 4px; font-weight: 600; }
+.frow p { margin: 0; color: var(--ink-2); }
+.frow ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13.5px; color: var(--ink-2); }
+.frow ul li::before { content: "·"; margin-right: 8px; color: var(--ink-3); }
+.frow .more { margin-top: 8px; display: inline-block; font-size: 13.5px; }
+.story { display: grid; grid-template-columns: 220px minmax(0, 640px); gap: 32px; }
+.story h2 { margin: 0; font-size: 15px; }
+.story p { margin: 0 0 10px; color: var(--ink-2); line-height: 1.75; }
+.faq details { border-top: 1px solid var(--line); padding: 12px 0; max-width: 860px; }
+.faq details:last-child { border-bottom: 1px solid var(--line); }
+.faq summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::before { content: "+"; width: 16px; color: var(--ink-3); font-weight: 400; }
+.faq details[open] summary::before { content: "–"; }
+.faq details p { margin: 8px 0 0 24px; color: var(--ink-2); max-width: 72ch; }
+.start { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.start h2 { margin: 0; }
+.start p { margin: 0; color: var(--ink-2); }
+.start .btn { margin-left: auto; height: 40px; padding: 0 18px; }
+.gfoot { display: flex; gap: 16px; flex-wrap: wrap; padding: 20px 64px 32px; font-size: 12.5px; color: var(--ink-3); }
+.gfoot a:hover { color: var(--ink); }
+.gfoot span:last-child { margin-left: auto; }
+
+/* 功能頁 */
+.fpage { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; padding: 40px 64px 48px; }
+.fside { font-size: 13.5px; }
+.fside h2 { margin: 0 0 8px; font-size: 12.5px; font-weight: 500; color: var(--ink-3); }
+.fside a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--ink-2); }
+.fside a.on { background: var(--sel); color: var(--link-2); font-weight: 600; }
+.fmain h1 { margin: 0 0 8px; font-size: 26px; font-weight: 700; }
+.fmain .lead { margin: 0 0 24px; font-size: 15px; color: var(--ink-2); max-width: 60ch; }
+.fmain figure { margin: 0 0 32px; }
+.fmain figure img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: left top; border: 1px solid var(--line); border-radius: 8px; }
+.fmain figcaption { margin-top: 8px; font-size: 12.5px; color: var(--ink-3); }
+.caps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 32px; margin-bottom: 32px; }
+.caps h3 { margin: 0 0 4px; font-size: 14px; }
+.caps p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+
+/* 帳戶彈窗 */
+.account-sum { display: flex; align-items: center; gap: 12px; padding: 4px 0 12px; }
+.account-sum .av { width: 36px; height: 36px; font-size: 15px; }
+.account-sum b { display: block; }
+.account-sum span { font-size: 12.5px; color: var(--ink-3); }
+.dialog .ptabs { padding: 0 16px; margin: 0 0 16px; }
+.dialog > .body.flush { padding: 0 0 16px; }
+.dialog > .body.flush > :not(.ptabs) { margin-left: 16px; margin-right: 16px; }
+.dialog .field { max-width: none; }
+.dialog .formrow { max-width: none; }
+.ro { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 13.5px; }
+.toklist { border-top: 1px solid var(--line); }
+.tokrow { display: grid; grid-template-columns: minmax(0, 1fr) 96px 96px 120px 56px; gap: 12px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.tokrow.h { min-height: 32px; font-size: 12px; color: var(--ink-3); }
+.tokrow b { font-weight: 600; }
+.tokrow .btn { height: 26px; font-size: 12.5px; padding: 0 8px; }
+.tokrow.off { color: var(--ink-3); }
+.pill { font-size: 12px; line-height: 18px; padding: 0 6px; border-radius: 4px; background: #eef1f6; color: var(--ink-2); white-space: nowrap; justify-self: start; }
+.pill.w { background: #fff3dc; color: #925300; }
+.tokcreate { display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px auto; gap: 8px; align-items: end; margin-bottom: 16px; }
+.tokcreate .field { margin: 0; }
+.tokcreate .btn { height: 32px; }
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--ink-3); }
+.pager .btn { height: 26px; font-size: 12.5px; }
+.acmenu { position: fixed; left: 8px; bottom: 52px; width: 240px; z-index: 25; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgba(16, 24, 40, .14); padding: 6px; font-size: 13.5px; }
+.acmenu .sum { padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.acmenu .sum b { display: block; }
+.acmenu .sum span { display: block; font-size: 12.5px; color: var(--ink-3); }
+.acmenu a { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: 6px; }
+.acmenu a:hover { background: var(--hover); }
+.acmenu a .muted { margin-left: auto; font-size: 12px; }
+.acmenu .dsep { height: 1px; background: var(--line); margin: 4px; }
+.behind { padding: 0 20px; }
+
+/* 平台管理後台 */
+.atop { display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 24px; background: var(--ink); color: #fff; }
+.atop .mark { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-right: 20px; white-space: nowrap; }
+.atop .mark img { width: 22px; height: 22px; }
+.atop .mark span { font-weight: 400; color: #aab3c7; }
+.atop .al a { padding: 6px 10px; border-radius: 6px; color: #c6cdda; font-size: 13.5px; }
+.atop .al a.on { color: #fff; background: rgba(255, 255, 255, .1); font-weight: 600; }
+.atop .right { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; color: #c6cdda; }
+.atop .right .btn { height: 28px; background: none; border-color: rgba(255, 255, 255, .25); color: #fff; }
+.atop .draft { color: #aab3c7; border-color: rgba(255, 255, 255, .3); }
+.apage { padding: 20px 24px 48px; max-width: 1120px; }
+.ahead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.ahead h1 { margin: 0; font-size: 20px; font-weight: 700; }
+.ahead .act { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.apage .banner { margin: 0 0 16px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.stats > div { padding: 14px 16px; border-left: 1px solid var(--line); }
+.stats > div:first-child { border-left: 0; padding-left: 0; }
+.stats span { display: block; font-size: 12.5px; color: var(--ink-3); }
+.stats b { font-size: 22px; font-weight: 600; }
+.stats small { font-size: 12.5px; color: var(--ink-3); margin-left: 4px; }
+.defs { margin: 0 0 28px; font-size: 12.5px; color: var(--ink-3); }
+.agrid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
+.agrid h2, .apage h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.agrid h2 .seg, .agrid h2 a { margin-left: auto; font-weight: 400; }
+.agrid .sub2 { margin: 0 0 12px; font-size: 12.5px; color: var(--ink-3); }
+.bars { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 8px; height: 180px; margin-bottom: 4px; }
+.bars .yax { display: flex; flex-direction: column; justify-content: space-between; font: 11px var(--mono); color: var(--ink-3); text-align: right; padding-bottom: 18px; }
+.bars .plot { position: relative; display: flex; align-items: flex-end; gap: 6px; border-bottom: 1px solid var(--line-2); margin-bottom: 18px; }
+.bars .plot i { flex: 1; background: #c5cde0; border-radius: 2px 2px 0 0; position: relative; }
+.bars .plot i.cur { background: var(--link); }
+.bars .plot i em { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 4px; font: 11px var(--mono); font-style: normal; color: var(--ink-3); white-space: nowrap; }
+.atable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.atable th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-3); padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.atable td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.atable th:first-child, .atable td:first-child { padding-left: 0; }
+.atable .n { text-align: right; font-variant-numeric: tabular-nums; }
+.atable tr.zero td { color: var(--ink-3); }
+.wslist a { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.wslist a span { color: var(--ink-3); font-size: 12.5px; }
+.alogin { display: grid; place-items: start center; padding: 96px 24px; min-height: calc(100vh - 48px); background: var(--nav); }
+.alogin .box { width: min(360px, 100%); }
+.alogin h1 { margin: 0 0 4px; font-size: 20px; }
+.alogin .lead { margin: 0 0 20px; color: var(--ink-2); font-size: 13.5px; }
+.alogin .field { max-width: none; }
+.alogin .banner { margin: 0 0 16px; }
+
+@media (max-width: 1100px) {
+  .hero { grid-template-columns: minmax(0, 1fr); padding: 48px 32px 0; gap: 32px; }
+  .hero .facts { padding-bottom: 0; border-bottom: 0; }
+  .hero .shot img { width: 100%; border-right: 1px solid var(--line); border-radius: 8px 8px 0 0; }
+  .pub { padding: 0 32px; }
+  .frow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .frow h3 { grid-column: 1 / -1; }
+  .gfoot { padding: 20px 32px 32px; }
+  .fpage { padding: 32px; gap: 32px; grid-template-columns: 160px minmax(0, 1fr); }
+  .agrid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .gtop { padding: 0 16px; }
+  .gtop .gl { display: none; }
+  .auth { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .auth .form-col { padding: 40px 24px 48px; }
+  .auth .form-col > * { max-width: 440px; }
+  .preview-col { display: none; }
+  .story { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .fpage { grid-template-columns: minmax(0, 1fr); }
+  .fside { display: flex; gap: 4px; overflow-x: auto; white-space: nowrap; }
+  .fside h2 { display: none; }
+  .caps { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .atop { padding: 0 14px; }
+  .atop .mark span { display: none; }
+  .apage { padding: 16px 14px 40px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats > div:nth-child(3) { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
+  .stats > div:nth-child(4) { border-top: 1px solid var(--line); }
+  .behind { padding: 0 14px; }
+}
+@media (max-width: 560px) {
+  .gtop .right .btn.ghost, .gtop .right select, .gtop .draft, .atop .draft { display: none; }
+  .gtop .logo { margin-right: 0; height: 22px; }
+  .auth .form-col { padding: 28px 16px 40px; }
+  .auth h1 { font-size: 20px; }
+  .hero { padding: 32px 16px 0; }
+  .hero h1 { font-size: 24px; }
+  .hero .lead { font-size: 15px; }
+  .hero .shot { max-height: 520px; }
+  .hero .shot img { width: 100%; }
+  .hero .ctas { flex-wrap: wrap; }
+  .pub { padding: 0 16px; }
+  .pub section { padding: 32px 0; }
+  .frow { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .start .btn { margin-left: 0; }
+  .gfoot { padding: 20px 16px 28px; }
+  .gfoot span:last-child { margin-left: 0; width: 100%; }
+  .fpage { padding: 20px 16px 40px; }
+  .fmain h1 { font-size: 22px; }
+  .caps { grid-template-columns: minmax(0, 1fr); }
+  .tokcreate { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tokcreate .field:first-child { grid-column: 1 / -1; }
+  .tokcreate .btn { grid-column: 1 / -1; justify-content: center; }
+  .tokrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 0; font-size: 12.5px; }
+  .tokrow.h { display: none; }
+  .tokrow > b { flex: 1 0 calc(100% - 72px); font-size: 13.5px; }
+  .tokrow > :last-child { order: -1; margin-left: auto; }
+  .tokrow > b { order: -2; }
+  .tokrow > span:empty { display: none; }
+  .tokrow.off > b { flex-basis: 100%; }
+  .atop .al a { padding: 6px 8px; }
+  .atop .right .uname { display: none; }
+  .ahead .act { margin-left: 0; width: 100%; }
+  .stats b { font-size: 20px; }
+  .acmenu { left: 8px; right: 8px; width: auto; bottom: 8px; }
+}
+.fside a.f-tasks { }
+body[data-state=""] .fside a.f-tasks, body[data-state="notes"] .fside a.f-notes, body[data-state="time"] .fside a.f-time, body[data-state="api"] .fside a.f-api { background: var(--sel); color: var(--link-2); font-weight: 600; }
+.ctas2 { grid-column: 2; max-width: 360px; }
+.atable.summary { max-width: 640px; margin-bottom: 8px; }
+@media (max-width: 900px) { .ctas2 { grid-column: 1; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="nav" aria-label="主要選單" data-shell-nav></nav>
+  <div class="main">
+
+    <!-- 公開首頁 -->
+    <section class="view" data-view="landing">
+      <div data-gtop="landing"></div>
+      <div class="hero">
+        <div>
+          <h1>任務、交辦與工時, 放在同一個工作空間</h1>
+          <p class="lead">小團隊用 Pavenro 排專案、在看板上推進卡片、用紙條交代小事, 月底直接從填報紀錄看回每個專案花了多少時間</p>
+          <div class="ctas"><a class="btn pri" href="#signup">建立工作空間</a><a class="tlink" href="#features">看看有哪些功能</a></div>
+          <ul class="facts">
+            <li><svg class="i" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>看板依狀態推進, WIP 超過上限會提醒, 不會擋住</li>
+            <li><svg class="i" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>紙條需要追蹤時直接轉成卡片, 保留原內容與來源</li>
+            <li><svg class="i" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>工時由本人填報, 不自動計時, 也不打績效分數</li>
+          </ul>
+        </div>
+        <div class="shot"><picture><source media="(max-width: 560px)" srcset="shots/index-board-390.png"><img src="shots/index-board-1440.png" alt="看板：待辦、進行中、受阻、待驗收、已結案五欄, 進行中超過 WIP 上限 5 / 3"></picture></div>
+      </div>
+      <div class="pub">
+        <section id="features">
+          <h2>專案裡的工作, 放在一起</h2>
+          <div class="frow"><h3><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="5" height="16" rx="1"/><rect x="11" y="4" width="5" height="10" rx="1"/><path d="M18 4h2v7h-2z"/></svg>任務與看板</h3><div><p class="q">這次上線, 還缺哪一件？</p><p>依狀態與負責人找出待辦, 用 Epic、子任務與關聯補上工作脈絡</p><a class="tlink more" href="#features">任務與看板的細節</a></div><ul><li>任務清單與查詢語法</li><li>自訂狀態與看板收錄條件</li><li>Epic、子任務、里程碑</li></ul></div>
+          <div class="frow"><h3><svg class="i" viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 15h4"/></svg>紙條與交辦</h3><div><p class="q">一句交代, 後來變成正式工作</p><p>小事先交給紙條, 需要專案追蹤時再轉成卡片</p></div><ul><li>個人速記與同事交辦</li><li>留言、提及與收件匣</li><li>紙條轉成卡片</li></ul></div>
+          <div class="frow"><h3><svg class="i" viewBox="0 0 24 24"><path d="M5 19V9M10 19V5M15 19v-7M20 19v-4"/></svg>工時分析</h3><div><p class="q">這個月的時間花在哪裡？</p><p>從卡片上的填報紀錄, 看回各專案、成員與日期的投入, 匯出 CSV 對帳</p></div><ul><li>卡片工時與每日紀錄</li><li>專案、成員、趨勢分析</li><li>依權限範圍匯出</li></ul></div>
+          <div class="frow"><h3><svg class="i" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg>API 與權限</h3><div><p class="q">讓自己的程式讀寫任務</p><p>用個人 API Token 與公開 REST API 串接, 仍受本人當下的工作空間與專案權限限制</p></div><ul><li>個人 API Token（讀取或讀寫）</li><li>REST API 與 OpenAPI 文件</li><li>工作空間與專案授權</li></ul></div>
+        </section>
+        <section class="story">
+          <h2>從找不到順手的工具開始</h2>
+          <div><p>換過幾份工作, Josh 還是找不到用得順手的專案管理工具, 於是自己做了 Pavenro</p><p>正式工作用卡片追蹤, 小事先留在紙條, 需要時再轉成卡片；工時記在卡片上, 月底不用另外整理</p></div>
+        </section>
+        <section class="faq">
+          <h2>常見問題</h2>
+          <details open><summary>紙條和卡片有什麼不同？</summary><p>紙條用來速記與交辦, 可以回覆、轉交、完成或退回。需要排進專案追蹤時, 再從紙條轉成卡片, 保留內容與來源</p></details>
+          <details><summary>可以在多個工作空間工作嗎？</summary><p>同一個帳號可以切換有資格存取的工作空間。切換不會合併看板或工時報表</p></details>
+          <details><summary>工時會自動記錄嗎？</summary><p>不會。工時由本人填報在卡片上, 只能修改自己的有效紀錄</p></details>
+          <details><summary>能串接自己的程式或 AI 工具嗎？</summary><p>可以使用個人 API Token 與公開 REST API。Token 只能用在建立時指定的工作空間, 權限不會超過本人</p></details>
+          <details><summary>怎麼開始？</summary><p>註冊並驗證信箱後建立工作空間與專案；收到邀請的話, 先確認邀請再加入</p></details>
+        </section>
+        <section class="start"><h2>建立你的工作空間</h2><p>註冊並驗證信箱後建立專案, 邀請成員加入</p><a class="btn pri" href="#signup">建立工作空間</a></section>
+      </div>
+      <footer class="gfoot"><a href="#features">功能</a><a href="#landing">API 文件</a><a href="#landing">隱私權</a><a href="#landing">服務條款</a><span>© 2026 Pavenro</span></footer>
+    </section>
+
+    <!-- 功能頁：任務與看板 -->
+    <section class="view" data-view="features">
+      <div data-gtop="features"></div>
+      <div class="fpage">
+        <nav class="fside" aria-label="功能"><h2>功能</h2><a class="f-tasks" href="#features">任務與看板</a><a class="f-notes" href="#features/notes">紙條與交辦</a><a class="f-time" href="#features/time">工時分析</a><a class="f-api" href="#features/api">API 與權限</a></nav>
+        <div class="fmain" data-state-show="default">
+          <h1>任務與看板</h1>
+          <p class="lead">一個專案的卡片可以用清單查、用看板推進。看板收錄條件寫成一句話, 新卡符合條件就自動出現</p>
+          <figure><picture><source media="(max-width: 560px)" srcset="shots/index-list-390.png"><img src="shots/index-list-1440.png" alt="任務清單：查詢列、卡號、摘要、狀態、負責人與到期日"></picture><figcaption>任務清單：用「專案: PV #未結案」這類查詢縮小範圍, 勾選多張後批次指派或改狀態</figcaption></figure>
+          <div class="caps">
+            <div><h3>查詢與儲存的搜尋</h3><p>篩選與查詢語法兩種模式, 常用條件存起來放在標題旁的選單</p></div>
+            <div><h3>看板與 WIP</h3><p>欄位跟著專案狀態, WIP 超過上限只提醒；可依負責人、優先度或父卡分泳道</p></div>
+            <div><h3>Epic 與里程碑</h3><p>子任務完成數與里程碑進度都用已結案卡數計算, 寫明口徑</p></div>
+            <div><h3>範本</h3><p>新卡套用範本時保留已填的欄位</p></div>
+            <div><h3>批次操作</h3><p>指派、改狀態、加標籤、移到里程碑</p></div>
+            <div><h3>手機</h3><p>清單改成兩行, 看板一次看一個狀態</p></div>
+          </div>
+        </div>
+        <div class="fmain" data-state-show="notes">
+          <h1>紙條與交辦</h1>
+          <p class="lead">一句交代先寫成紙條交給同事, 需要排進專案追蹤時再轉成卡片, 保留原內容與來源</p>
+          <figure><picture><source media="(max-width: 560px)" srcset="shots/personal-notes-390.png"><img src="shots/personal-notes-1440.png" alt="紙條：待我處理的清單與內容、完成、轉交、轉成卡片"></picture><figcaption>紙條：完成、轉交、退回或轉成卡片都會留下紀錄</figcaption></figure>
+          <div class="caps">
+            <div><h3>速記與交辦</h3><p>寫給自己, 或直接交給同事處理</p></div>
+            <div><h3>轉交與退回</h3><p>換人處理或退回給寫的人, 每一步都有紀錄</p></div>
+            <div><h3>轉成卡片</h3><p>帶入內容與來源連結, 紙條保留但不再編輯</p></div>
+          </div>
+        </div>
+        <div class="fmain" data-state-show="time">
+          <h1>工時分析</h1>
+          <p class="lead">工時由本人填報在卡片上, 再依專案、成員與日期看回投入。不是自動計時, 也不打績效分數</p>
+          <figure><picture><source media="(max-width: 560px)" srcset="shots/workspace-time-members-390.png"><img src="shots/workspace-time-members-1440.png" alt="工時報表依成員：各成員有效工時與分布"></picture><figcaption>依成員看投入：只列你有權查看的成員, 作廢紀錄不計入</figcaption></figure>
+          <div class="caps">
+            <div><h3>卡片工時</h3><p>每筆紀錄掛在卡片上, Epic 與子卡各筆只計一次</p></div>
+            <div><h3>四種檢視</h3><p>總覽、依成員、依專案、每日趨勢</p></div>
+            <div><h3>匯出 CSV</h3><p>只匯出畫面上已套用的條件, 與報表加總一致</p></div>
+          </div>
+        </div>
+        <div class="fmain" data-state-show="api">
+          <h1>API 與權限</h1>
+          <p class="lead">用個人 API Token 與公開 REST API 讓自己的程式讀寫卡片, 權限不會超過你本人</p>
+          <figure><picture><source media="(max-width: 560px)" srcset="shots/auth-admin-tokens-390.png"><img src="shots/auth-admin-tokens-1440.png" alt="個人 API Token：名稱、權限、到期日與撤銷"></picture><figcaption>個人 API Token：選讀取或讀寫、設定到期日, 隨時撤銷</figcaption></figure>
+          <div class="caps">
+            <div><h3>個人 Token</h3><p>只能用在建立時的工作空間, 完整內容只顯示一次</p></div>
+            <div><h3>REST API</h3><p>依 OpenAPI 文件串接, 不是每個畫面操作都有公開 API</p></div>
+            <div><h3>沿用權限</h3><p>本人被移出專案, Token 也就讀不到</p></div>
+          </div>
+        </div>
+        <div class="btnrow ctas2"><a class="btn pri" href="#signup">建立工作空間</a><a class="btn" href="#login">登入</a></div>
+      </div>
+      <footer class="gfoot"><a href="#features">功能</a><a href="#landing">API 文件</a><a href="#landing">隱私權</a><a href="#landing">服務條款</a><span>© 2026 Pavenro</span></footer>
+    </section>
+
+    <!-- 登入 -->
+    <section class="view" data-view="login">
+      <div data-gtop="login"></div>
+      <div class="auth">
+        <div class="form-col">
+          <h1>登入 Pavenro</h1>
+          <p class="lead">回到你的工作空間</p>
+          <div class="banner bad" data-state-show="error"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Email 或密碼不正確</span></div>
+          <div class="banner warn" data-state-show="unverified"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span>這個帳號還沒啟用。啟用信寄到 <b>yu.wang@morning.example</b></span><span class="ops"><a class="btn" href="#activate">重寄啟用信</a></span></div>
+          <div class="banner info" data-state-show="invite"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg><span>登入後加入 <b>晨光工作室</b>。受邀的是 yu.wang@morning.example</span></div>
+          <form onsubmit="return false">
+            <div class="field"><label for="l1">Email</label><input id="l1" class="input" type="email" value="yu.wang@morning.example" autocomplete="email"></div>
+            <div class="field"><div class="pwrow"><label for="l2" style="font-size:13px;font-weight:600">密碼</label><a class="tlink" href="#recover">忘記密碼</a></div><input id="l2" class="input" type="password" value="synthetic-pw" autocomplete="current-password" data-state-hide="error"><input class="input bad" type="password" value="synthetic-pw" aria-invalid="true" data-state-show="error"></div>
+            <button class="btn pri block" data-state-hide="loading">登入</button><button class="btn pri block" disabled data-state-show="loading">登入中…</button>
+          </form>
+          <p class="alt">第一次使用？<a class="tlink" href="#signup">建立工作空間</a></p>
+          <div class="help">
+            <h2>登入遇到問題</h2>
+            <ul>
+              <li><a class="tlink" href="#recover">重設密碼</a><span class="muted">寄重設連結到你的信箱</span></li>
+              <li><a class="tlink" href="#activate">重寄啟用信</a><span class="muted">註冊後沒收到信</span></li>
+              <li><a class="tlink" href="#invite">我收到邀請</a><span class="muted">用邀請信裡的連結加入</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="preview-col" aria-hidden="true"><img src="shots/index-home-1440.png" alt=""></div>
+      </div>
+    </section>
+
+    <!-- 註冊 -->
+    <section class="view" data-view="signup">
+      <div data-gtop="signup"></div>
+      <div class="auth">
+        <div class="form-col">
+          <h1 data-state-hide="invite-only">建立工作空間</h1>
+          <p class="lead" data-state-hide="invite-only">註冊帳號並建立你的第一個工作空間, 之後可以邀請成員</p>
+          <div data-state-show="invite-only">
+            <div class="done-mark warn"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></div>
+            <h1>目前只接受邀請註冊</h1>
+            <p class="lead">這個 Pavenro 站台暫停公開註冊。請向工作空間管理者索取邀請信, 再從信裡的連結註冊</p>
+            <div class="btnrow"><a class="btn pri" href="#login">回到登入</a><a class="btn" href="#invite">我已經收到邀請</a></div>
+          </div>
+          <div class="banner bad" data-state-show="error"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>有 1 個欄位需要修正</span></div>
+          <form onsubmit="return false" data-state-hide="invite-only">
+            <div class="field"><label for="s1">你的名字</label><input id="s1" class="input" value="王小宇" autocomplete="name"></div>
+            <div class="field"><label for="s2">Email</label><input id="s2" class="input" type="email" value="yu.wang@morning.example" autocomplete="email"><span class="hint">會寄啟用信到這裡</span></div>
+            <div class="formrow">
+              <div class="field"><label for="s3">密碼</label><input id="s3" class="input" type="password" value="synthetic-pw" autocomplete="new-password"><span class="hint">至少 10 字</span></div>
+              <div class="field"><label for="s4">確認密碼</label><input id="s4" class="input" type="password" value="synthetic-pw" data-state-hide="error"><input class="input bad" type="password" value="synthetic" aria-invalid="true" data-state-show="error"><span class="err" data-state-show="error">兩次輸入的密碼不一樣</span></div>
+            </div>
+            <div class="field"><label for="s5">工作空間名稱</label><input id="s5" class="input" value="晨光工作室"><span class="hint">例如公司或團隊名稱, 之後可以改</span></div>
+            <button class="btn pri block" data-state-hide="loading">建立帳號</button><button class="btn pri block" disabled data-state-show="loading">建立中…</button>
+          </form>
+          <p class="alt" data-state-hide="invite-only">已經有帳號？<a class="tlink" href="#login">登入</a></p>
+        </div>
+        <div class="preview-col" aria-hidden="true"><img src="shots/index-board-1440.png" alt=""></div>
+      </div>
+    </section>
+
+    <!-- 驗證信箱 -->
+    <section class="view" data-view="activate">
+      <div data-gtop="login"></div>
+      <div class="auth">
+        <div class="form-col">
+          <div data-state-hide="token expired activating">
+            <div class="done-mark"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></div>
+            <h1>到信箱點啟用連結</h1>
+            <p class="lead" data-state-hide="failed">啟用連結已寄到 <b>yu.wang@morning.example</b>。沒看到的話, 也看一下垃圾郵件</p>
+            <div class="banner bad" data-state-show="failed"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>啟用信沒有寄出, 可能是郵件服務暫時無法連線。請稍後按重寄</span></div>
+            <div class="btnrow"><button class="btn" disabled data-state-hide="failed">重寄啟用信（42 秒）</button><button class="btn pri" data-state-show="failed">重寄啟用信</button><button class="btn ghost">修改 Email</button></div>
+            <div class="help"><h2>還是收不到</h2><ul><li><span>確認 Email 拼字, 必要時按「修改 Email」重寄</span></li><li><span>公司信箱可能擋外部信, 請 IT 放行 noreply@pavenro.example</span></li><li><a class="tlink" href="#login">回到登入</a></li></ul></div>
+          </div>
+          <div data-state-show="token activating">
+            <h1>啟用帳號</h1>
+            <p class="lead">確認後就能登入 <b>yu.wang@morning.example</b>, 並進入工作空間「晨光工作室」</p>
+            <button class="btn pri block" data-state-hide="activating">啟用帳號</button><button class="btn pri block" disabled data-state-show="activating">啟用中…</button>
+          </div>
+          <div data-state-show="expired">
+            <div class="done-mark bad"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <h1>啟用連結已過期</h1>
+            <p class="lead">啟用連結 30 分鐘內有效, 只能用一次。重寄一封新的, 舊連結會失效</p>
+            <div class="field"><label for="a1">Email</label><input id="a1" class="input" value="yu.wang@morning.example"></div>
+            <button class="btn pri block">重寄啟用信</button>
+          </div>
+        </div>
+        <div class="preview-col" aria-hidden="true"><img src="shots/index-home-1440.png" alt=""></div>
+      </div>
+    </section>
+
+    <!-- 忘記密碼 -->
+    <section class="view" data-view="recover">
+      <div data-gtop="login"></div>
+      <div class="auth">
+        <div class="form-col">
+          <div data-state-hide="sent">
+            <h1>重設密碼</h1>
+            <p class="lead">輸入註冊時的 Email, 我們會寄重設連結給你</p>
+            <form onsubmit="return false">
+              <div class="field"><label for="r1">Email</label><input id="r1" class="input focus" type="email" value="yu.wang@morning.example"></div>
+              <button class="btn pri block">寄出重設連結</button>
+            </form>
+            <p class="alt"><a class="tlink" href="#login">回到登入</a></p>
+          </div>
+          <div data-state-show="sent">
+            <div class="done-mark"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></div>
+            <h1>去信箱看看</h1>
+            <p class="lead">如果 <b>yu.wang@morning.example</b> 已註冊, 你會收到重設連結, 30 分鐘內有效。也看一下垃圾郵件</p>
+            <div class="btnrow"><a class="btn pri" href="#login">回到登入</a><button class="btn" disabled>再寄一次（58 秒）</button></div>
+          </div>
+        </div>
+        <div class="preview-col" aria-hidden="true"><img src="shots/index-home-1440.png" alt=""></div>
+      </div>
+    </section>
+
+    <!-- 設定新密碼 -->
+    <section class="view" data-view="reset">
+      <div data-gtop="login"></div>
+      <div class="auth">
+        <div class="form-col">
+          <div data-state-show="default">
+            <h1>設定新密碼</h1>
+            <p class="lead">設定後, 你在其他裝置的登入與個人 API Token 都會撤銷</p>
+            <form onsubmit="return false">
+              <div class="field"><label for="p1">Email</label><input id="p1" class="input" value="yu.wang@morning.example" readonly></div>
+              <div class="field"><label for="p2">新密碼</label><input id="p2" class="input" type="password" value="synthetic-pw"><span class="hint">至少 10 字</span></div>
+              <div class="field"><label for="p3">確認新密碼</label><input id="p3" class="input" type="password" value="synthetic-pw"></div>
+              <button class="btn pri block">設定新密碼</button>
+            </form>
+          </div>
+          <div data-state-show="expired">
+            <div class="done-mark bad"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <h1>重設連結已失效</h1>
+            <p class="lead">連結過期或已經用過。重新申請一封, 只有最新的連結有效</p>
+            <div class="btnrow"><a class="btn pri" href="#recover">重新申請</a><a class="btn" href="#login">回到登入</a></div>
+          </div>
+          <div data-state-show="done">
+            <div class="done-mark"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg></div>
+            <h1>密碼已更新</h1>
+            <p class="lead">請用新密碼登入。原本的登入與 2 個個人 API Token 已撤銷, 用到 Token 的程式需要換新的</p>
+            <a class="btn pri block" href="#login">登入</a>
+          </div>
+        </div>
+        <div class="preview-col" aria-hidden="true"><img src="shots/index-home-1440.png" alt=""></div>
+      </div>
+    </section>
+
+    <!-- 工作空間邀請 -->
+    <section class="view" data-view="invite">
+      <div data-gtop="login"></div>
+      <div class="auth">
+        <div class="form-col">
+          <div data-state-show="default mismatch">
+            <h1>加入工作空間</h1>
+            <p class="lead">周小敏 邀請你一起用 Pavenro</p>
+            <div class="invite-ws"><span class="wsmark">晨</span><div><b>晨光工作室</b><span>有效成員 3 / 5 位 · 3 個專案</span></div></div>
+            <dl class="kv"><dt>受邀帳號</dt><dd>yu.wang@morning.example</dd><dt>工作空間角色</dt><dd>成員</dd><dt>有效到</dt><dd>12/10 23:59</dd></dl>
+            <div class="banner warn" data-state-show="mismatch"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span>你目前登入的是 <b>yu@home.example</b>, 跟受邀帳號不同</span></div>
+            <div class="btnrow" data-state-show="default"><button class="btn pri">接受邀請並進入</button><button class="btn">拒絕</button></div>
+            <div class="btnrow" data-state-show="mismatch"><button class="btn pri">登出並改用受邀帳號</button></div>
+          </div>
+          <div data-state-show="expired">
+            <div class="done-mark bad"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <h1>邀請已過期</h1>
+            <p class="lead">「晨光工作室」的邀請在 12/3 到期。請邀請你的 <b>周小敏</b> 重新寄一封</p>
+            <div class="btnrow"><a class="btn pri" href="#login">回到登入</a></div>
+          </div>
+          <div data-state-show="full">
+            <div class="done-mark warn"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/><path d="M17 8v6M14 11h6"/></svg></div>
+            <h1>工作空間成員已滿</h1>
+            <p class="lead">「晨光工作室」已有 5 位有效成員（含擁有者）, 達到上限。邀請仍然有效到 12/10；請直接聯絡 周小敏, 等她停用一位成員後再打開這個連結</p>
+            <div class="btnrow"><a class="btn pri" href="#login">回到登入</a></div>
+          </div>
+          <div data-state-show="joined">
+            <div class="done-mark"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg></div>
+            <h1>你已經是成員了</h1>
+            <p class="lead">這個邀請之前已經用過。直接進入「晨光工作室」就好</p>
+            <div class="btnrow"><a class="btn pri" href="index.html#home">進入晨光工作室</a></div>
+          </div>
+          <div data-state-show="declined">
+            <div class="done-mark bad"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+            <h1>邀請已拒絕</h1>
+            <p class="lead">想加入的話, 請向 <b>周小敏</b> 索取新的邀請</p>
+          </div>
+        </div>
+        <div class="preview-col" aria-hidden="true"><img src="shots/index-board-1440.png" alt=""></div>
+      </div>
+    </section>
+
+    <!-- 帳戶選單（主選單底部的自己） -->
+    <section class="view" data-view="account">
+      <div class="ph"><h1>今天</h1></div>
+      <div class="behind" aria-hidden="true"><table class="list"><tbody><tr><td class="c-id"><span class="id">PV-118</span></td><td class="c-sum">收件匣未讀數在切換工作空間後沒有歸零</td><td class="c-st"><span class="st review">待驗收</span></td></tr><tr><td class="c-id"><span class="id">PV-104</span></td><td class="c-sum">工時 CSV 匯出加總與分析畫面對帳</td><td class="c-st"><span class="st doing">進行中</span></td></tr><tr><td class="c-id"><span class="id">PV-112</span></td><td class="c-sum">看板依負責人分組時保留拖曳排序</td><td class="c-st"><span class="st doing">進行中</span></td></tr></tbody></table></div>
+      <div class="acmenu" role="menu" aria-label="帳戶">
+        <div class="sum"><b>王小宇</b><span>yu.wang@morning.example</span><span>晨光工作室 · 管理者</span></div>
+        <a href="#profile" role="menuitem">帳戶設定</a>
+        <a href="#tokens" role="menuitem">個人 API Token<span class="muted">2 個有效</span></a>
+        <a href="#account" role="menuitem">切換工作空間<span class="muted">2 個</span></a>
+        <div class="dsep"></div>
+        <a href="#landing" role="menuitem">產品介紹</a>
+        <a href="#login" role="menuitem">登出</a>
+      </div>
+    </section>
+
+    <!-- 帳戶設定：個人資料、語言、時區 -->
+    <section class="view" data-view="profile">
+      <div class="ph"><h1>今天</h1></div>
+      <div class="behind" aria-hidden="true"><table class="list"><tbody><tr><td class="c-id"><span class="id">PV-118</span></td><td class="c-sum">收件匣未讀數在切換工作空間後沒有歸零</td></tr><tr><td class="c-id"><span class="id">PV-104</span></td><td class="c-sum">工時 CSV 匯出加總與分析畫面對帳</td></tr></tbody></table></div>
+      <div class="scrim">
+        <div class="dialog wide" role="dialog" aria-labelledby="pfT">
+          <header><h2 id="pfT">帳戶</h2><a class="ib" href="index.html#home" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a></header>
+          <div class="body flush">
+            <nav class="ptabs"><a class="on" href="#profile">個人資料</a><a href="#tokens">個人 API Token</a></nav>
+            <div class="banner warn" data-state-show="conflict"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span>你在另一個分頁把顯示名稱改成「<b>王宇</b>」（10:42）。這裡的「王小宇（PM）」還沒存, 兩個都保留, 選一個</span><span class="ops"><a class="btn" href="#profile">改用「王宇」</a><a class="btn pri" href="#profile">用我這裡的</a></span></div>
+            <div class="banner bad" data-state-show="error"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>個人資料載入失敗</span><span class="ops"><button class="btn">重試</button></span></div>
+            <div data-state-show="loading" aria-label="載入中" style="display:grid;gap:12px;padding:8px 0 24px"><span class="skel w40"></span><span class="skel w80" style="height:32px"></span><span class="skel w40"></span><span class="skel w80" style="height:32px"></span></div>
+            <div data-state-hide="loading error">
+              <div class="account-sum"><span class="av y">宇</span><div><b>王小宇</b><span>晨光工作室 · 管理者</span></div></div>
+              <div class="formrow">
+                <div class="field"><label for="pf1">顯示名稱</label><input id="pf1" class="input" value="王小宇" maxlength="60" data-state-hide="conflict"><input class="input" value="王小宇（PM）" maxlength="60" data-state-show="conflict"><span class="hint">其他成員在卡片、留言與 @ 提及看到的名字</span></div>
+                <div class="field"><label for="pf2">Email</label><input id="pf2" class="input" value="yu.wang@morning.example" readonly><span class="hint">用來登入與收通知, 目前不能自行修改</span></div>
+              </div>
+              <div class="formrow">
+                <div class="field"><label for="pf3">語言</label><select id="pf3" class="input"><option>繁體中文</option><option>English</option></select><span class="hint">只影響這台裝置, 立即套用</span></div>
+                <div class="field"><label>顯示時區</label><div class="ro">Asia/Taipei（UTC+8）<a class="tlink" href="workspace.html#ws-general">工作空間設定</a></div><span class="hint">由工作空間設定；工時的工作日固定依 Asia/Taipei</span></div>
+              </div>
+            </div>
+          </div>
+          <footer data-state-hide="loading error"><span class="muted" data-state-hide="conflict">有 1 項未儲存的變更</span><a class="btn" href="index.html#home" data-close>取消</a><button class="btn pri" data-state-hide="conflict">儲存</button><button class="btn pri" disabled data-state-show="conflict">先選要保留哪個名稱</button></footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- 個人 API Token -->
+    <section class="view" data-view="tokens">
+      <div class="ph"><h1>今天</h1></div>
+      <div class="behind" aria-hidden="true"><table class="list"><tbody><tr><td class="c-id"><span class="id">PV-118</span></td><td class="c-sum">收件匣未讀數在切換工作空間後沒有歸零</td></tr><tr><td class="c-id"><span class="id">PV-104</span></td><td class="c-sum">工時 CSV 匯出加總與分析畫面對帳</td></tr></tbody></table></div>
+      <div class="scrim">
+        <div class="dialog wide" role="dialog" aria-labelledby="tkT" data-state-hide="revoke">
+          <header><h2 id="tkT">帳戶</h2><a class="ib" href="index.html#home" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a></header>
+          <div class="body flush">
+            <nav class="ptabs"><a href="#profile">個人資料</a><a class="on" href="#tokens">個人 API Token</a></nav>
+            <p class="sub" style="margin-top:0;font-size:13px">Token 只能用在 <b>晨光工作室</b>, 權限不會超過你本人。串接方式見 <a class="tlink" href="#tokens">API 文件</a></p>
+            <div data-state-show="created">
+              <div class="banner warn"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span>「月報匯出腳本」建立好了。<b>完整 Token 只顯示這一次</b>, 關閉後無法再取得</span></div>
+              <div class="mono-box"><code>pvt_••••••••••••••••••••••••••••7Q2m</code><button class="btn">顯示</button><button class="btn pri">複製</button></div>
+              <p style="margin:8px 0 16px"><button class="btn ghost" style="padding:0">我已保存, 隱藏原文</button></p>
+            </div>
+            <form class="tokcreate" onsubmit="return false" data-state-hide="created">
+              <div class="field"><label for="t1">名稱</label><input id="t1" class="input" value="" placeholder="例如：月報匯出腳本"></div>
+              <div class="field"><label for="t2">權限</label><select id="t2" class="input"><option>讀取</option><option>讀取與寫入</option></select></div>
+              <div class="field"><label for="t3">到期日</label><input id="t3" class="input" value="2027/01/03"></div>
+              <button class="btn pri">建立 Token</button>
+            </form>
+            <p class="hint" style="margin:-8px 16px 16px;font-size:12.5px;color:var(--ink-3)" data-state-hide="created">預設一個月, 最長兩年；到期日台北時間 00:00 失效</p>
+            <div class="toklist" data-state-hide="empty">
+              <div class="tokrow h"><span>名稱</span><span>權限</span><span>狀態</span><span>到期</span><span></span></div>
+              <div class="tokrow" data-state-show="created"><b>月報匯出腳本</b><span class="pill">讀取</span><span class="st done">有效</span><span>2027/1/3</span><button class="btn danger">撤銷</button></div>
+              <div class="tokrow"><b>GPT Plugin</b><span class="pill w">讀取與寫入</span><span class="st done">有效</span><span class="due soon">12/9 · 剩 6 天</span><button class="btn danger">撤銷</button></div>
+              <div class="tokrow"><b>Agent CLI · MacBook</b><span class="pill w">讀取與寫入</span><span class="st done">有效</span><span>2027/5/20</span><button class="btn danger">撤銷</button></div>
+              <div class="tokrow off"><b>舊版同步腳本</b><span class="pill">讀取</span><span class="st">已到期</span><span>11/1</span><span></span></div>
+              <div class="tokrow off"><b>測試用</b><span class="pill">讀取</span><span class="st">已撤銷</span><span>10/12</span><span></span></div>
+            </div>
+            <div class="empty" data-state-show="empty" style="padding:24px 0"><b>還沒有 Token</b><p>想用自己的程式、GPT Plugin 或 Agent CLI 讀寫卡片時, 在上面建立一個。建議先選「讀取」</p></div>
+            <div class="pager" data-state-hide="empty"><button class="btn" disabled>上一頁</button><span>1 / 1</span><button class="btn" disabled>下一頁</button></div>
+          </div>
+        </div>
+        <div class="dialog" role="dialog" aria-labelledby="rvT" data-state-show="revoke">
+          <header><h2 id="rvT">撤銷「GPT Plugin」</h2><a class="ib" href="#tokens" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a></header>
+          <div class="body"><p class="sub" style="margin:0">撤銷後立即失效, 用這個 Token 的程式會被拒絕。這個動作不能復原, 需要時請建立新的 Token</p></div>
+          <footer><a class="btn" href="#tokens" data-close>取消</a><a class="btn danger pri" href="#tokens">撤銷</a></footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- 管理後台：登入 -->
+    <section class="view" data-view="admin-login">
+      <div data-atop="none"></div>
+      <div class="alogin">
+        <div class="box">
+          <h1>平台管理登入</h1>
+          <p class="lead">只限平台管理帳號, 和一般工作空間帳號分開</p>
+          <div class="banner warn" data-state-show="expired"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>管理登入已過期, 請重新登入</span></div>
+          <div class="banner bad" data-state-show="error"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>管理帳號或密碼不正確</span></div>
+          <form onsubmit="return false">
+            <div class="field"><label for="ad1">管理帳號</label><input id="ad1" class="input" value="ops-admin" autocomplete="username"></div>
+            <div class="field"><label for="ad2">密碼</label><input id="ad2" class="input" type="password" value="synthetic-pw" autocomplete="current-password"></div>
+            <button class="btn pri block">登入</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 管理後台：總覽 -->
+    <section class="view" data-view="admin">
+      <div data-atop="admin"></div>
+      <div class="apage">
+        <div class="ahead"><h1>總覽</h1><div class="act"><div class="seg" role="group" aria-label="期間"><button class="on">近 7 日</button><button>近 30 日</button></div><button class="btn">重新整理</button></div></div>
+        <div class="banner warn" data-state-show="expired"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>管理登入已過期, 畫面上是 10:30 的資料</span><span class="ops"><a class="btn pri" href="#admin-login/expired">重新登入</a></span></div>
+        <div class="banner bad" data-state-show="error"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>使用量載入失敗</span><span class="ops"><button class="btn">重試</button></span></div>
+        <div class="empty" data-state-show="forbidden"><b>這個帳號沒有平台管理權限</b><p>平台管理只開放給獨立的管理帳號。一般工作空間的擁有者或管理者請回到產品裡操作</p><div class="ops"><a class="btn" href="#admin-login">改用管理帳號登入</a><a class="btn ghost" href="index.html#home">回到 Pavenro</a></div><span class="code">403 · admin</span></div>
+        <div data-state-hide="forbidden error">
+          <table class="atable summary" data-state-hide="loading">
+            <thead><tr><th></th><th class="n">總數</th><th class="n">近 7 日活躍</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>帳號</td><td class="n">128</td><td class="n">57</td><td class="muted">已啟用的帳號, 不含停用</td></tr>
+              <tr><td>工作空間</td><td class="n">41</td><td class="n">23</td><td class="muted"><a class="tlink" href="#admin-workspaces">看清單</a></td></tr>
+            </tbody>
+          </table>
+          <div class="stats" data-state-show="loading" aria-label="載入中"><div><span class="skel w60"></span><span class="skel w40" style="height:22px;margin-top:8px"></span></div><div><span class="skel w60"></span><span class="skel w40" style="height:22px;margin-top:8px"></span></div><div><span class="skel w60"></span><span class="skel w40" style="height:22px;margin-top:8px"></span></div><div><span class="skel w60"></span><span class="skel w40" style="height:22px;margin-top:8px"></span></div></div>
+          <p class="defs">截至 2026/12/3 10:30 · 近 7 日 = 11/27–12/3 · 活躍：期間內有成功寫入操作, 只登入或瀏覽不算 · 時間依 Asia/Taipei</p>
+          <div class="agrid">
+            <div>
+              <h2>每日成功寫入<span class="seg" role="group" aria-label="操作"><button class="on">全部</button><button>建卡</button><button>留言</button><button>工時</button></span></h2>
+              <p class="sub2">成功的寫入請求次數, 含成功重送；不等於卡片數或工時時數。紀錄只涵蓋最近 90 日, 沒有紀錄的日期是 0</p>
+              <div class="bars" data-state-hide="loading" role="img" aria-label="近 7 日每日成功寫入, 12/3 最多 412 次">
+                <div class="yax"><span>600</span><span>450</span><span>300</span><span>150</span><span>0</span></div>
+                <div class="plot"><i style="height:42.5%"><em>11/27</em></i><i style="height:0"><em>11/28</em></i><i style="height:12.3%"><em>11/29</em></i><i style="height:48.7%"><em>11/30</em></i><i style="height:57.7%"><em>12/1</em></i><i style="height:53%"><em>12/2</em></i><i class="cur" style="height:68.7%"><em>12/3</em></i></div>
+              </div>
+              <div class="skelrows" data-state-show="loading" style="height:180px"></div>
+              <table class="atable" data-state-hide="loading">
+                <thead><tr><th>日期</th><th class="n">全部</th><th class="n">建卡</th><th class="n">留言</th><th class="n">工時</th></tr></thead>
+                <tbody>
+                  <tr><td>12/3（四）</td><td class="n">412</td><td class="n">96</td><td class="n">158</td><td class="n">71</td></tr>
+                  <tr><td>12/2（三）</td><td class="n">318</td><td class="n">74</td><td class="n">121</td><td class="n">63</td></tr>
+                  <tr><td>12/1（二）</td><td class="n">346</td><td class="n">88</td><td class="n">117</td><td class="n">80</td></tr>
+                  <tr><td>11/30（一）</td><td class="n">292</td><td class="n">61</td><td class="n">104</td><td class="n">69</td></tr>
+                  <tr><td>11/29（日）</td><td class="n">74</td><td class="n">12</td><td class="n">31</td><td class="n">9</td></tr>
+                  <tr class="zero"><td>11/28（六）</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+                  <tr><td>11/27（五）</td><td class="n">255</td><td class="n">58</td><td class="n">90</td><td class="n">52</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <h2>最近建立的工作空間<a class="tlink" href="#admin-workspaces">查看全部</a></h2>
+              <p class="sub2">依建立時間, 最新在上</p>
+              <div class="wslist"><a href="#admin-workspaces">山嵐建築<span>2026-12-02</span></a><a href="#admin-workspaces">青木補習班<span>2026-11-28</span></a><a href="#admin-workspaces">北岸咖啡<span>2026-11-20</span></a><a href="#admin-workspaces">小島出版<span>2026-11-11</span></a><a href="#admin-workspaces">禾田設計<span>2026-10-30</span></a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 管理後台：工作空間 -->
+    <section class="view" data-view="admin-workspaces">
+      <div data-atop="admin-workspaces"></div>
+      <div class="apage">
+        <div class="ahead"><h1>工作空間</h1><span class="muted" data-state-hide="empty loading">41 個</span><div class="act"><button class="btn">重新整理</button></div></div>
+        <div class="banner bad" data-state-show="error"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>工作空間清單載入失敗</span><span class="ops"><button class="btn">重試</button></span></div>
+        <div class="empty" data-state-show="empty"><b>還沒有工作空間</b><p>使用者註冊並建立工作空間後會出現在這裡</p></div>
+        <div class="skelrows" data-state-show="loading" aria-label="載入中"><div><span class="skel w80"></span><span class="skel w40"></span></div><div><span class="skel w60"></span><span class="skel w40"></span></div><div><span class="skel w80"></span><span class="skel w40"></span></div></div>
+        <table class="atable" data-state-hide="empty loading error">
+          <thead><tr><th>工作空間</th><th style="width:160px">建立日期</th></tr></thead>
+          <tbody>
+            <tr><td>山嵐建築</td><td>2026-12-02</td></tr><tr><td>青木補習班</td><td>2026-11-28</td></tr><tr><td>北岸咖啡</td><td>2026-11-20</td></tr><tr><td>小島出版</td><td>2026-11-11</td></tr><tr><td>禾田設計</td><td>2026-10-30</td></tr><tr><td>綠洲診所</td><td>2026-10-14</td></tr><tr><td>晨光工作室</td><td>2026-09-02</td></tr><tr><td>海風民宿</td><td>2026-08-21</td></tr><tr><td>木棉設計</td><td>2026-08-03</td></tr><tr><td>港邊物流</td><td>2026-07-19</td></tr>
+          </tbody>
+        </table>
+        <div class="pager" data-state-hide="empty loading error"><button class="btn" disabled>上一頁</button><span>第 1 頁</span><button class="btn">下一頁</button></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<template id="gtop"><header class="gtop"><a href="#landing"><img class="logo" src="../../../frontend/public-assets/brand/pavenro-logo-horizontal.svg" alt="Pavenro"></a><nav class="gl" aria-label="訪客導覽"><a href="#features" data-k="features">功能</a><a href="#landing" data-k="faq">常見問題</a><a href="#landing" data-k="api">API 文件</a></nav><div class="right"><select class="input sm" aria-label="語言"><option>繁體中文</option><option>English</option></select><a class="btn ghost" href="#login" data-k="login">登入</a><a class="btn pri" href="#signup" data-k="signup">建立工作空間</a><span class="draft">設計稿・示意資料</span></div></header></template>
+<template id="atop"><header class="atop"><span class="mark"><img src="../../../frontend/public-assets/brand/pavenro-mark-source.svg" alt="">Pavenro<span>平台管理</span></span><nav class="al" aria-label="管理導覽"><a href="#admin" data-k="admin">總覽</a><a href="#admin-workspaces" data-k="admin-workspaces">工作空間</a></nav><div class="right"><span class="uname">ops-admin</span><a class="btn" href="#admin-login">登出</a><span class="draft">設計稿・示意資料</span></div></header></template>
+
+<script type="application/json" id="screens">
+[
+  { "id": "account", "hash": "account" },
+  { "id": "landing", "hash": "landing" },
+  { "id": "features", "hash": "features" },
+  { "id": "features-notes", "hash": "features/notes" },
+  { "id": "features-time", "hash": "features/time" },
+  { "id": "features-api", "hash": "features/api" },
+  { "id": "login", "hash": "login" },
+  { "id": "login-error", "hash": "login/error" },
+  { "id": "login-unverified", "hash": "login/unverified" },
+  { "id": "login-invite", "hash": "login/invite" },
+  { "id": "login-loading", "hash": "login/loading" },
+  { "id": "signup", "hash": "signup" },
+  { "id": "signup-error", "hash": "signup/error" },
+  { "id": "signup-invite-only", "hash": "signup/invite-only" },
+  { "id": "signup-loading", "hash": "signup/loading" },
+  { "id": "activate", "hash": "activate" },
+  { "id": "activate-failed", "hash": "activate/failed" },
+  { "id": "activate-token", "hash": "activate/token" },
+  { "id": "activate-loading", "hash": "activate/activating" },
+  { "id": "activate-expired", "hash": "activate/expired" },
+  { "id": "recover", "hash": "recover" },
+  { "id": "recover-sent", "hash": "recover/sent" },
+  { "id": "reset", "hash": "reset" },
+  { "id": "reset-expired", "hash": "reset/expired" },
+  { "id": "reset-done", "hash": "reset/done" },
+  { "id": "invite", "hash": "invite" },
+  { "id": "invite-mismatch", "hash": "invite/mismatch" },
+  { "id": "invite-expired", "hash": "invite/expired" },
+  { "id": "invite-full", "hash": "invite/full" },
+  { "id": "invite-joined", "hash": "invite/joined" },
+  { "id": "invite-declined", "hash": "invite/declined" },
+  { "id": "profile", "hash": "profile" },
+  { "id": "profile-loading", "hash": "profile/loading" },
+  { "id": "profile-error", "hash": "profile/error" },
+  { "id": "profile-conflict", "hash": "profile/conflict" },
+  { "id": "tokens", "hash": "tokens" },
+  { "id": "tokens-empty", "hash": "tokens/empty" },
+  { "id": "tokens-created", "hash": "tokens/created" },
+  { "id": "tokens-revoke", "hash": "tokens/revoke" },
+  { "id": "admin-login", "hash": "admin-login" },
+  { "id": "admin-login-error", "hash": "admin-login/error" },
+  { "id": "admin-login-expired", "hash": "admin-login/expired" },
+  { "id": "admin", "hash": "admin" },
+  { "id": "admin-loading", "hash": "admin/loading" },
+  { "id": "admin-error", "hash": "admin/error" },
+  { "id": "admin-expired", "hash": "admin/expired" },
+  { "id": "admin-forbidden", "hash": "admin/forbidden" },
+  { "id": "admin-workspaces", "hash": "admin-workspaces" },
+  { "id": "admin-workspaces-empty", "hash": "admin-workspaces/empty" },
+  { "id": "admin-workspaces-loading", "hash": "admin-workspaces/loading" },
+  { "id": "admin-workspaces-error", "hash": "admin-workspaces/error" }
+]
+</script>
+<script src="shared/shell.js"></script>
+<script>
+// 訪客頂列與管理頂列：每個畫面放一份, 標出目前位置
+document.querySelectorAll('[data-gtop]').forEach(slot => {
+  const node = document.getElementById('gtop').content.cloneNode(true);
+  const cur = slot.dataset.gtop;
+  node.querySelectorAll('.gl a').forEach(a => a.classList.toggle('on', a.dataset.k === cur));
+  // 已在登入頁就不再顯示登入鈕；註冊頁同理
+  node.querySelectorAll('.right [data-k]').forEach(a => { if (a.dataset.k === cur) a.remove(); });
+  slot.replaceWith(node);
+});
+document.querySelectorAll('[data-atop]').forEach(slot => {
+  const node = document.getElementById('atop').content.cloneNode(true);
+  const cur = slot.dataset.atop;
+  if (cur === 'none') node.querySelector('.al').remove(), node.querySelector('.right').replaceChildren(node.querySelector('.draft'));
+  else node.querySelectorAll('.al a').forEach(a => a.classList.toggle('on', a.dataset.k === cur));
+  slot.replaceWith(node);
+});
+
+const appViews = ['account', 'profile', 'tokens'];
+Shell.init({
+  defaultView: 'landing',
+  aliases: { 'features-tasks': 'features', about: 'landing' },
+  navOf: {},
+  onShow(raw, view) {
+    document.body.classList.toggle('bare', !appViews.includes(view));
+  }
+});
+</script>
+</body>
+</html>

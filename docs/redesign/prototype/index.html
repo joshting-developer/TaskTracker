@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pavenro 設計稿 · 今天、任務、看板</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* 本頁專屬：今天、任務清單、看板與泳道、卡片頁、看板收錄設定 */
+/* 首頁：今天（儀表板 widget） */
+.dash { padding: 4px 20px 40px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.w { border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.wh { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 13.5px; }
+.wh .c { color: var(--ink-3); font-weight: 400; }
+.wh .q { margin-left: auto; font: 12px var(--mono); color: var(--ink-3); font-weight: 400; }
+.wh .ib { width: 24px; height: 24px; margin-right: -6px; }
+.wl a { display: grid; grid-template-columns: 4px 72px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); }
+.wl a:last-child { border-bottom: 0; }
+.wl a:hover { background: var(--panel); }
+.wl .bar { width: 4px; height: 22px; border-radius: 0 2px 2px 0; background: var(--p-normal); }
+.wl .bar.h { background: var(--p-high); } .wl .bar.l { background: var(--p-low); }
+.wl .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl .r { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.greet { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 2px 0 2px; }
+.greet p { margin: 0; color: var(--ink-2); }
+.greet p b { color: var(--ink); }
+.feed .f { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.feed .f:last-child { border: 0; }
+.feed .f .h { color: var(--ink-3); }
+.feed .f .h b { color: var(--ink); font-weight: 600; }
+.feed .f p { margin: 3px 0 6px; color: var(--ink); }
+.feed .f .ops { display: flex; gap: 6px; }
+.feed .f .ops .btn { height: 26px; font-size: 12.5px; padding: 0 8px; }
+.ms { padding: 12px; }
+.ms .row { display: flex; align-items: baseline; gap: 8px; }
+.ms .row b { font-size: 22px; }
+.ms .bar { height: 8px; border-radius: 4px; background: #edf0f5; overflow: hidden; display: flex; margin: 8px 0 10px; }
+.ms .bar i { display: block; height: 100%; }
+.ms dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; font-size: 13px; }
+.ms dt { color: var(--ink-3); } .ms dd { margin: 0; }
+
+/* 任務：收藏側欄 + 查詢列 + 清單 */
+.issues { display: grid; grid-template-columns: 200px minmax(0, 1fr); flex: 1; }
+.fav { border-right: 1px solid var(--line); padding: 12px 8px; font-size: 13.5px; }
+.fav h6 { margin: 12px 8px 4px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.fav h6:first-child { margin-top: 0; }
+.fav a { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: 5px; color: var(--ink-2); }
+.fav a:hover { background: var(--hover); }
+.fav a.on { background: var(--sel); color: var(--link-2); font-weight: 600; }
+.fav a .n { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+.fav .sw { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.listwrap { min-width: 0; }
+.query { display: flex; align-items: center; gap: 8px; padding: 0 20px 10px; }
+.mode { display: inline-flex; padding: 2px; border-radius: 6px; background: #eef0f4; flex: none; }
+.mode button { border: 0; background: none; height: 26px; padding: 0 10px; border-radius: 5px; font-size: 13px; color: var(--ink-2); }
+.mode button.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .1); }
+.qbox { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 6px; font: 13px var(--mono); overflow: hidden; white-space: nowrap; }
+.qbox:focus-within, .qbox.focus { border-color: var(--link); box-shadow: 0 0 0 3px rgba(36, 83, 212, .15); }
+.qbox .k { color: var(--link); } .qbox .v { color: var(--ink); font-weight: 600; } .qbox .h { color: #9a3fb0; }
+.qbox .cur { width: 1px; height: 16px; background: var(--ink); }
+.qbox .cnt { margin-left: auto; font: 12.5px var(--sans); color: var(--ink-3); }
+.selbar { display: flex; align-items: center; gap: 4px; margin: 0 20px 8px; padding: 4px 6px 4px 12px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 13px; }
+.selbar b { margin-right: 8px; }
+.selbar .btn { height: 28px; background: none; border-color: transparent; color: #dfe5f2; }
+.selbar .btn:hover { background: rgba(255, 255, 255, .1); }
+.selbar .x { margin-left: auto; }
+.listfoot { padding: 10px 20px; font-size: 12.5px; color: var(--ink-3); }
+
+/* 看板：共用欄頭 + 負責人泳道 */
+.boardwrap { padding: 0 20px 40px; overflow-x: auto; }
+.bgrid { display: grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); gap: 0 10px; min-width: 1090px; }
+.bh { background: #fff; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 2px solid var(--line); font-weight: 600; font-size: 13.5px; }
+.bh .c { color: var(--ink-3); font-weight: 400; }
+.bh .wip { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--blocked); background: #fdecec; border-radius: 4px; padding: 0 6px; }
+.bh .wipok { margin-left: auto; font-size: 12px; color: var(--ink-3); font-weight: 400; }
+.bh.doing { border-bottom-color: var(--doing); } .bh.review { border-bottom-color: var(--review); } .bh.blocked { border-bottom-color: var(--blocked); } .bh.done { border-bottom-color: var(--done); }
+.lane { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 12px 2px 6px; font-weight: 600; font-size: 13.5px; }
+.lane .tw { width: 16px; height: 16px; color: var(--ink-3); }
+.lane .muted { font-weight: 400; font-size: 12.5px; }
+.lane .warn { font-size: 12px; color: var(--blocked); font-weight: 500; background: #fdecec; border-radius: 4px; padding: 0 6px; }
+.cell { background: var(--panel); border-radius: 6px; padding: 6px; min-height: 52px; display: flex; flex-direction: column; gap: 6px; }
+.card { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px 7px 12px; box-shadow: 0 1px 1px rgba(16, 24, 40, .04); }
+.card::before { content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 4px; border-radius: 6px 0 0 6px; background: var(--p-normal); }
+.card.h::before { background: var(--p-high); } .card.l::before { background: var(--p-low); }
+.card:hover { border-color: var(--line-2); box-shadow: 0 3px 8px rgba(16, 24, 40, .08); }
+.card .top1 { display: flex; align-items: center; gap: 6px; }
+.card .top1 .av { margin-left: auto; width: 20px; height: 20px; font-size: 10px; }
+.card .ct { margin: 3px 0 5px; font-size: 13.5px; line-height: 1.45; }
+.card .cf { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--ink-3); }
+.card.drag { transform: rotate(-1deg); box-shadow: 0 10px 20px rgba(16, 24, 40, .16); border-color: var(--link); }
+.card.cur { outline: 2px solid var(--link); outline-offset: 1px; }
+.drop { height: 40px; border: 1.5px dashed var(--link); border-radius: 6px; background: var(--sel); }
+.more { font-size: 12.5px; color: var(--ink-3); padding: 0 4px; }
+
+/* 卡片頁：內容 + 右側欄位面板 */
+.issue { display: grid; grid-template-columns: minmax(0, 1fr) 300px; flex: 1; }
+.ic { padding: 18px 28px 40px 20px; min-width: 0; }
+.ic .idrow { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-3); }
+.ic h1 { margin: 6px 0 4px; font-size: 22px; line-height: 1.35; }
+.ic .by { font-size: 12.5px; color: var(--ink-3); }
+.md { margin: 16px 0 22px; max-width: 74ch; }
+.md p, .md li { color: #273150; }
+.md h3 { font-size: 14px; margin: 16px 0 6px; }
+.md ul { padding-left: 2px; list-style: none; margin: 6px 0; }
+.md li { display: flex; gap: 8px; align-items: flex-start; padding: 2px 0; }
+.md li .cb { margin-top: 3px; }
+.md code { font: 12.5px var(--mono); background: #eef1f6; padding: 1px 5px; border-radius: 4px; }
+.links { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 22px; }
+.links .lh { display: flex; gap: 8px; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; background: var(--panel); border-radius: 8px 8px 0 0; }
+.links .lh .muted { font-weight: 400; }
+.links a { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.links a:last-child { border: 0; }
+.tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.tabs a { padding: 8px 0; color: var(--ink-3); border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 13.5px; }
+.tabs a.on { color: var(--ink); border-color: var(--link); font-weight: 600; }
+.tabs a .c { margin-left: 4px; color: var(--ink-3); font-weight: 400; }
+.ev { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 10px 0; }
+.ev .h { font-size: 13px; color: var(--ink-3); }
+.ev .h b { color: var(--ink); margin-right: 4px; }
+.ev .b { margin-top: 3px; }
+.ev.sys { padding: 3px 0; font-size: 12.5px; color: var(--ink-3); grid-template-columns: 24px minmax(0, 1fr); }
+.ev.sys i { width: 24px; display: grid; place-items: center; } .ev.sys i::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); }
+.ev.sys s { color: var(--ink-3); }
+.composer { margin-top: 10px; border: 1px solid var(--line-2); border-radius: 8px; }
+.composer textarea { display: block; width: 100%; min-height: 64px; border: 0; padding: 10px 12px; font: inherit; resize: vertical; outline: none; background: none; }
+.composer .cbar { display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-3); }
+.composer .cbar .btn { margin-left: auto; height: 28px; }
+.fields { border-left: 1px solid var(--line); background: var(--panel); padding: 14px 16px; font-size: 13.5px; }
+.fields .proj { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px; font-weight: 600; }
+.fields .proj i { width: 10px; height: 10px; border-radius: 3px; background: var(--link); }
+.fd { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: center; min-height: 34px; gap: 8px; }
+.fd > span:first-child { color: var(--ink-3); font-size: 13px; }
+.fd .v { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 4px 6px; margin-left: -6px; border-radius: 5px; }
+.fd .v:hover { background: #eceff4; }
+.fields .gap { height: 1px; background: var(--line); margin: 8px 0; }
+.tbar { height: 4px; border-radius: 2px; background: #e4e8ef; margin-top: 5px; width: 100%; }
+.tbar i { display: block; width: 62%; height: 100%; background: var(--link); border-radius: 2px; }
+.watch { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-3); }
+.watch .btn { margin-left: auto; height: 26px; font-size: 12.5px; }
+.avs { display: flex; } .avs .av { margin-right: -4px; box-shadow: 0 0 0 2px var(--panel); width: 20px; height: 20px; font-size: 10px; }
+
+/* 看板收錄：一句話範圍 + 簡化設定 */
+.scope { display: flex; align-items: center; gap: 8px; margin: 0 20px 12px; padding: 7px 12px; border-radius: 8px; background: #f3f6fd; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
+.scope b { color: var(--ink); font-weight: 600; }
+.scope a { margin-left: auto; color: var(--link); font-weight: 500; white-space: nowrap; }
+.cfg { padding: 4px 20px 48px; max-width: 880px; }
+.step { padding: 18px 0; border-top: 1px solid var(--line); }
+.step:first-child { border-top: 0; padding-top: 4px; }
+.step h2 { margin: 0 0 4px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.step h2 .no { width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; display: grid; place-items: center; flex: none; }
+.step > p { margin: 0 0 12px 28px; color: var(--ink-3); font-size: 13px; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-left: 28px; }
+.choice { border: 1px solid var(--line-2); border-radius: 8px; padding: 12px 14px; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 2px 10px; cursor: pointer; }
+.choice.on { border-color: var(--link); box-shadow: 0 0 0 3px rgba(36, 83, 212, .12); background: #fbfcff; }
+.choice .rd { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--line-2); margin-top: 2px; }
+.choice.on .rd { border: 5px solid var(--link); }
+.choice b { font-weight: 600; }
+.choice span:last-child { grid-column: 2; color: var(--ink-3); font-size: 12.5px; }
+.rec { font-size: 11.5px; color: var(--done); background: #e7f6ee; border-radius: 4px; padding: 0 5px; margin-left: 6px; font-weight: 500; }
+.sentence { margin-left: 28px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14.5px; line-height: 2.1; }
+.tok { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px 0 10px; border-radius: 6px; border: 1px solid var(--line-2); background: #fff; font-weight: 600; }
+.tok svg { width: 12px; height: 12px; color: var(--ink-3); }
+.tok .x { color: var(--ink-3); font-weight: 400; margin-left: 2px; }
+.addc { color: var(--link); font-size: 13.5px; border: 1px dashed #b9c8f0; border-radius: 6px; padding: 0 10px; height: 30px; display: inline-flex; align-items: center; background: none; }
+.preview { margin: 12px 0 0 28px; border: 1px solid var(--line); border-radius: 8px; }
+.preview .pvh { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); border-radius: 8px 8px 0 0; font-size: 13px; }
+.preview .pvh b { font-size: 14px; }
+.preview .pvh .muted { margin-left: auto; }
+.preview .pr { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.preview .pr:last-child { border: 0; }
+.exc { margin-left: 28px; border: 1px solid var(--line); border-radius: 8px; }
+.exc summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13.5px; }
+.exc summary::-webkit-details-marker { display: none; }
+.exc summary .muted { margin-left: auto; font-size: 12.5px; }
+.cols { margin-left: 28px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.colc { border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font-size: 13px; }
+.colc .st { font-weight: 600; color: var(--ink); }
+.colc label { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--ink-3); font-size: 12.5px; }
+.colc input { width: 46px; height: 26px; border: 1px solid var(--line-2); border-radius: 5px; padding: 0 6px; font: inherit; color: var(--ink); }
+@media (max-width: 900px) { .scope { margin: 0 14px 12px; } .cfg { padding: 4px 14px 40px; } .cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .choices { grid-template-columns: minmax(0, 1fr); margin-left: 0; }
+  .sentence, .preview, .exc, .cols, .step > p { margin-left: 0; }
+  .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scope a { margin-left: 0; }
+}
+
+/* 手機看板：一次看一個狀態, 泳道直排 */
+.mtabs { display: none; }
+@media (max-width: 560px) {
+  .mtabs { display: flex; gap: 6px; overflow-x: auto; padding: 0 14px 10px; scrollbar-width: none; }
+  .mtabs button { flex: none; height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--line-2); background: #fff; font-size: 13px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+  .mtabs button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .mtabs button .c { opacity: .7; }
+  .mtabs button.over .c { color: #ffb4ad; opacity: 1; }
+  .boardwrap { overflow: visible; scroll-snap-type: none; }
+  .bgrid { grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 0; }
+  .bh { display: none; }
+  .lane { position: static; width: auto; grid-column: 1; padding: 12px 0 6px; }
+  .bgrid .cell { display: none; }
+  .bgrid[data-show="0"] .cell[data-col="0"], .bgrid[data-show="1"] .cell[data-col="1"], .bgrid[data-show="2"] .cell[data-col="2"], .bgrid[data-show="3"] .cell[data-col="3"], .bgrid[data-show="4"] .cell[data-col="4"] { display: flex; }
+  .cell:empty { min-height: 0; padding: 8px 10px; }
+  .cell:empty::after { content: "沒有卡片"; font-size: 12.5px; color: var(--ink-3); }
+}
+
+/* 平板 */
+@media (max-width: 1100px) {
+  .dash { grid-template-columns: minmax(0, 1fr); }
+  .issues { grid-template-columns: minmax(0, 1fr); }
+  .fav { display: none; }
+  .issue { grid-template-columns: minmax(0, 1fr); }
+  .fields { order: -1; border-left: 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+  .fields .proj, .fields .gap, .fields .watch, .fields .meta { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+  .query, .boardwrap, .dash { padding-left: 14px; padding-right: 14px; }
+  .selbar { margin: 0 14px 8px; }
+  .ic { padding: 16px 14px 32px; }
+}
+@media (max-width: 560px) {
+  .wl a { grid-template-columns: 4px minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 12px 8px 0; }
+  .wl .id { grid-column: 2; grid-row: 2; font-size: 12px; }
+  .wl .t { grid-column: 2; grid-row: 1; white-space: normal; }
+  .wl .bar { grid-row: 1 / 3; height: 34px; }
+  .wl .r { grid-column: 3; grid-row: 1 / 3; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .query { flex-wrap: wrap; }
+  .qbox { flex-basis: 100%; order: 2; }
+  .qbox .cnt { display: none; }
+  .selbar .btn .lbl { display: none; }
+  .fields { grid-template-columns: minmax(0, 1fr); }
+  .links a { grid-template-columns: 64px minmax(0, 1fr) auto; }
+  .links a .av { display: none; }
+}
+
+/* ===== a5 ===== */
+.issues { grid-template-columns: minmax(0, 1fr); }
+.query { padding-top: 2px; padding-bottom: 12px; }
+.selbar { margin: 2px 20px 12px; height: 36px; padding: 0 6px 0 12px; background: var(--sel); color: var(--ink); border: 1px solid #c9d6f6; }
+.selbar .btn { color: var(--link-2); }
+.selbar .btn:hover { background: rgba(36, 83, 212, .1); }
+.quickadd { display: flex; align-items: center; gap: 8px; padding: 10px 20px; color: var(--ink-3); border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.quickadd:hover { background: var(--panel); color: var(--link); }
+.scope { margin-top: 2px; }
+@media (max-width: 900px) {
+  .selbar { margin: 2px 14px 12px; }
+  .quickadd { padding: 10px 14px; }
+}
+
+/* a6：看板預設不分泳道 */
+.bgrid.flat .cell { min-height: 420px; align-self: start; }
+.bgrid.flat .bh { margin-bottom: 8px; }
+.card .top1 .av { margin-left: auto; }
+@media (max-width: 560px) { .bgrid.flat .cell { min-height: 0; } .bgrid.flat .bh { margin: 0; } }
+
+/* 狀態、預覽與搜尋（建議提升為共用：.chip、.peek 側邊預覽、.bskel 看板骨架） */
+.issues .banner, .listwrap .banner { margin-top: 2px; }
+.mine { display: flex; align-items: center; gap: 8px; margin: -4px 20px 10px; font-size: 13px; }
+.bskel { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 0 20px 40px; }
+.bskel > div { display: grid; gap: 6px; align-content: start; }
+.bskel > div > .skel { height: 14px; margin: 10px 0 8px; }
+.bskel i { display: block; height: 76px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
+.peek { position: fixed; top: 0; right: 0; bottom: 0; width: 460px; z-index: 15; background: #fff; border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgba(16, 24, 40, .08); display: flex; flex-direction: column; }
+.peek header { display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.peek header .ops { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+.peek .pbody { padding: 16px 20px 24px; overflow: auto; }
+.peek .pbody .banner { margin: 0 0 12px; }
+.peek h2 { margin: 0 0 12px; font-size: 18px; line-height: 1.4; }
+.peek h3 { margin: 16px 0 6px; font-size: 13.5px; }
+.peek p { margin: 0; color: #273150; }
+.pf { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 6px 12px; margin: 0 0 14px; font-size: 13.5px; }
+.pf dt { color: var(--ink-3); }
+.pf dd { margin: 0; display: flex; align-items: center; gap: 6px; }
+.pc { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; font-size: 13px; margin-bottom: 10px; }
+.pc p { margin-top: 2px; }
+.search { place-items: start center; padding-top: 96px; }
+.search .dialog { width: min(640px, 100%); }
+.sbox { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); color: var(--ink-3); }
+.sinput { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 16px; color: var(--ink); background: none; }
+.search .body { padding: 8px; }
+.search h6 { margin: 8px 8px 4px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.sr { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 36px; padding: 0 8px; border-radius: 6px; font-size: 13.5px; }
+.sr > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr.on, .sr:hover { background: var(--sel); }
+.sr mark { background: none; color: var(--link-2); font-weight: 600; }
+@media (max-width: 900px) {
+  .mine { margin: -4px 14px 10px; }
+  .bskel { padding: 0 14px 40px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bskel > div:nth-child(n+4) { display: none; }
+}
+@media (max-width: 560px) {
+  .bskel { grid-template-columns: minmax(0, 1fr); }
+  .bskel > div:nth-child(n+2) { display: none; }
+  .peek { width: 100%; }
+  .search { padding-top: 0; place-items: stretch; }
+  .search .dialog { max-height: 100vh; border-radius: 0; height: 100vh; }
+  .sr { grid-template-columns: minmax(0, 1fr) auto; }
+  .sr > :first-child { display: none; }
+}
+.wglist { border-top: 1px solid var(--line); }
+.wgrow { display: grid; grid-template-columns: 18px 120px minmax(0, 1fr) 72px 64px; gap: 10px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.wgrow.off b { color: var(--ink-2); font-weight: 500; }
+.wgrow .input.sm { height: 28px; }
+.wgrow .btn { height: 26px; font-size: 12.5px; padding: 0 8px; justify-content: center; }
+body[data-state="filtered"] [data-board="flat"] .card:not(:has(.av.y)), body[data-state="filtered"] [data-board="flat"] .more, body[data-state="filtered"] [data-board="flat"] .drop { display: none; }
+@media (max-width: 560px) {
+  .wgrow { grid-template-columns: 18px minmax(0, 1fr) auto; padding: 8px 0; }
+  .wgrow .muted { grid-column: 2; font-size: 12px; }
+  .wgrow .input.sm, .wgrow > span:empty:not(.cb) { display: none; }
+  .wgrow .cb { grid-row: 1 / span 2; }
+  .wgrow .btn { grid-column: 3; grid-row: 1 / span 2; }
+}
+.wipline { margin: -4px 20px 12px; font-size: 12.5px; color: var(--ink-3); }
+.wipline b { color: var(--blocked); font-weight: 600; }
+@media (max-width: 900px) { .wipline { margin: -4px 14px 12px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="nav" aria-label="主要選單" data-shell-nav></nav>
+
+  <div class="main">
+
+    <!-- 今天 -->
+    <section class="view" data-view="home">
+      <div class="ph"><h1>今天</h1><span class="picker">我的儀表板<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span><div class="act"><a class="btn ghost" href="#home/widgets">管理小工具</a></div></div>
+      <div class="banner bad" data-state-show="error"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>「本週到期」載入失敗, 其他區塊是 10:30 的資料</span><span class="ops"><button class="btn">重試</button></span></div>
+      <div class="empty" data-state-show="empty"><b>還沒有交給你的卡</b><p>你剛加入「晨光工作室」。被指派、被提及或收到紙條時會出現在這裡；也可以先到專案看看大家在做什麼</p><div class="ops"><a class="btn pri" href="project.html#projects">看專案</a><a class="btn" href="personal.html#notes">寫一張紙條</a></div></div>
+      <div class="skelrows" data-state-show="loading" aria-label="載入中"><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div></div>
+      <div class="dash" data-state-hide="empty loading">
+        <div class="greet"><p>有 <b>2 張卡等你驗收</b>、<b>1 則提及</b>，本週還有 <b>3 張</b>要到期。</p></div>
+        <div class="stack">
+          <div class="w">
+            <div class="wh">等你處理<span class="c">3</span></div>
+            <div class="wl">
+              <a href="project.html#issue-full"><i class="bar h"></i><span class="id">PV-118</span><span class="t">收件匣未讀數在切換工作空間後沒有歸零</span><span class="r"><span class="st review">待驗收</span><span>林小安 請你驗收 · 20 分鐘前</span></span></a>
+              <a href="project.html#issue-full"><i class="bar"></i><span class="id">PV-121</span><span class="t">任務範本套用時保留原本已填的標題</span><span class="r"><span class="st review">待驗收</span><span>陳小晴 · 2 小時前</span></span></a>
+              <a href="project.html#issue-full"><i class="bar"></i><span class="id">PV-109</span><span class="t">里程碑進度改用已結案卡數計算</span><span class="r"><span class="st doing">進行中</span><span>周小敏 提及你 · 昨天</span></span></a>
+            </div>
+          </div>
+          <div class="w">
+            <div class="wh">本週到期<span class="c">3</span></div>
+            <div class="wl">
+              <a href="project.html#issue-full"><i class="bar"></i><span class="id">PV-104</span><span class="t">工時 CSV 匯出加總與分析畫面對帳</span><span class="r"><span class="st doing">進行中</span><span class="due late">逾期 1 天</span></span></a>
+              <a href="project.html#issue-full"><i class="bar"></i><span class="id">PV-112</span><span class="t">看板依負責人分組時保留拖曳排序</span><span class="r"><span class="st doing">進行中</span><span class="due soon">明天</span></span></a>
+              <a href="project.html#issue-full"><i class="bar l"></i><span class="id">PV-115</span><span class="t">專案封存後擋下所有寫入入口</span><span class="r"><span class="st">待辦</span><span class="due">週日</span></span></a>
+            </div>
+          </div>
+          <div class="w">
+            <div class="wh">我正在做<span class="c">2</span></div>
+            <div class="wl">
+              <a href="project.html#issue-full"><i class="bar"></i><span class="id">PV-097</span><span class="t">通知設定頁：SMTP 測試連線與錯誤分類</span><span class="r"><span class="st doing">進行中</span><span>今天 2 小時 10 分</span></span></a>
+              <a href="project.html#issue-full"><i class="bar h"></i><span class="id">PV-101</span><span class="t">統一收件匣：任務與紙條分頁</span><span class="r"><span class="st blocked">受阻</span><span>等 PV-118</span></span></a>
+            </div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="w feed">
+            <div class="wh">提及與紙條<span class="c">2 則未讀</span></div>
+            <div class="f"><span class="av m">敏</span><div><div class="h"><b>周小敏</b> 在 <a class="id" href="project.html#issue-full">PV-109</a> · 昨天 18:02</div><p><span class="mention">@王小宇</span> 進度要算待驗收嗎？我先照只算已結案做。</p><div class="ops"><a class="btn" href="project.html#issue-full">回覆</a><button class="btn ghost">標為已讀</button></div></div></div>
+            <div class="f"><span class="av a">安</span><div><div class="h"><b>林小安</b> 紙條 · 今天 09:40</div><p>週五前幫忙看一下禾田的報價附件，確認工時區間。</p><div class="ops"><button class="btn">開啟紙條</button></div></div></div>
+          </div>
+          <div class="w">
+            <div class="wh">12 月協作版<span class="q">Pavenro App</span></div>
+            <div class="ms">
+              <div class="row"><b>13 / 23</b><span class="muted">張已結案 · 目標 12/20，剩 16 天</span></div>
+              <div class="bar" aria-label="已結案 13、進行中 6、待辦 4"><i style="width:56%;background:var(--done)"></i><i style="width:26%;background:var(--doing)"></i></div>
+              <dl><dt>未指派</dt><dd>2 張</dd><dt>受阻</dt><dd>1 張 · <a class="id" href="project.html#issue-full">PV-101</a></dd><dt>本週新增</dt><dd>4 張</dd></dl>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    <!-- 小工具管理 -->
+    <div class="scrim" data-state-show="widgets">
+      <div class="dialog wide" role="dialog" aria-labelledby="wgT">
+        <header><h2 id="wgT">管理「我的儀表板」</h2><a class="ib" href="#home" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a></header>
+        <div class="body">
+          <div class="field"><label>版面</label><div class="seg" role="group" aria-label="欄數"><a class="on" href="#home/widgets">兩欄</a><a href="#home/widgets">一欄</a></div></div>
+          <div class="wglist">
+            <div class="wgrow"><span class="cb on"></span><b>等你處理</b><span class="muted">待驗收、提及、指派給你</span><select class="input sm" aria-label="寬度"><option>寬</option><option>窄</option></select><a class="btn ghost" href="#home/widgets">移除</a></div>
+            <div class="wgrow"><span class="cb on"></span><b>本週到期</b><span class="muted">到期日在本週的卡</span><select class="input sm" aria-label="寬度"><option>寬</option><option>窄</option></select><a class="btn ghost" href="#home/widgets">移除</a></div>
+            <div class="wgrow"><span class="cb on"></span><b>我正在做</b><span class="muted">你負責、進行中的卡</span><select class="input sm" aria-label="寬度"><option>寬</option><option>窄</option></select><a class="btn ghost" href="#home/widgets">移除</a></div>
+            <div class="wgrow"><span class="cb on"></span><b>提及與紙條</b><span class="muted">未讀的提及與交給你的紙條</span><select class="input sm" aria-label="寬度"><option>窄</option><option>寬</option></select><a class="btn ghost" href="#home/widgets">移除</a></div>
+            <div class="wgrow"><span class="cb on"></span><b>里程碑進度</b><span class="muted">12 月協作版 · 已結案卡數</span><select class="input sm" aria-label="寬度"><option>窄</option><option>寬</option></select><a class="btn ghost" href="#home/widgets">移除</a></div>
+            <div class="wgrow off"><span class="cb"></span><b>我的本週工時</b><span class="muted">依工作日加總, 只算你自己</span><span></span><a class="btn" href="#home/widgets">加入</a></div>
+            <div class="wgrow off"><span class="cb"></span><b>最近活動</b><span class="muted">你追蹤的卡的變更</span><span></span><a class="btn" href="#home/widgets">加入</a></div>
+          </div>
+          <p class="sub" style="margin:8px 0 0;font-size:12.5px">拖曳調整順序。設定只影響你自己的「今天」</p>
+        </div>
+        <footer><a class="btn" href="#home" data-close>取消</a><a class="btn pri" href="#home">完成</a></footer>
+      </div>
+    </div>
+
+    <!-- 搜尋面板 -->
+    <div class="scrim search" data-search hidden>
+      <div class="dialog wide" role="dialog" aria-label="搜尋">
+        <div class="sbox"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><input class="sinput" value="匯出" data-state-hide="empty" aria-label="搜尋"><input class="sinput" value="甘特圖手機" data-state-show="empty" aria-label="搜尋"><a class="kbd" href="#home" data-close>Esc</a></div>
+        <div class="body">
+          <div data-state-hide="empty">
+            <h6>卡片</h6>
+            <a class="sr on" href="project.html#issue-full"><span class="id">PV-104</span><span>工時 CSV <mark>匯出</mark>加總與分析畫面對帳</span><span class="st doing">進行中</span></a>
+            <a class="sr" href="project.html#issue-full"><span class="id res">PV-105</span><span><mark>匯出</mark>按鈕在未套用篩選時停用</span><span class="st done">已結案</span></a>
+            <a class="sr" href="project.html#issue-full"><span class="id">PV-131</span><span>看板 CSV <mark>匯出</mark>保留泳道分組</span><span class="st">待辦</span></a>
+            <h6>紙條</h6>
+            <a class="sr" href="personal.html#notes"><span class="muted">紙條</span><span>週五前幫忙看禾田的報價附件, 確認工時<mark>匯出</mark>區間</span><span class="muted">林小安</span></a>
+            <h6>指令</h6>
+            <a class="sr" href="workspace.html#time"><span class="muted">前往</span><span>工時分析 · <mark>匯出</mark> CSV</span><span></span></a>
+          </div>
+          <div class="empty" data-state-show="empty" style="padding:24px 4px"><b>找不到「甘特圖手機」</b><p>只搜尋你有權限的專案。試試卡號（例如 PV-124）或較短的關鍵字</p></div>
+        </div>
+        <footer><span class="muted"><span class="kbd">↑</span> <span class="kbd">↓</span> 選擇　<span class="kbd">Enter</span> 開啟　<span class="kbd">/</span> 隨時叫出</span></footer>
+      </div>
+    </div>
+    </section>
+
+    <!-- 任務清單 -->
+    <section class="view" data-view="list">
+      <div class="ph"><h1>任務</h1><div class="pk"><a class="picker" href="#listmenu">未結案 · Pavenro App<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></a>
+        <div class="dropdown" data-menu hidden>
+          <h6>儲存的搜尋</h6>
+          <a class="on" href="#list"><svg class="i ck" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>未結案 · Pavenro App<span class="n">23</span></a>
+          <a href="#list">交給我的<span class="n">6</span></a>
+          <a href="#list">等我驗收<span class="n">2</span></a>
+          <a href="#list">本週到期<span class="n">3</span></a>
+          <h6>依專案</h6>
+          <a href="#list"><i class="sw" style="background:#2453d4"></i>Pavenro App<span class="n">23</span></a>
+          <a href="#list"><i class="sw" style="background:#2f9e78"></i>官網與文件<span class="n">8</span></a>
+          <a href="#list"><i class="sw" style="background:#b4579c"></i>客戶專案・禾田<span class="n">14</span></a>
+          <div class="dsep"></div>
+          <a href="#list" class="add">＋ 把目前條件存成搜尋</a>
+        </div></div><div class="act"><button class="btn ghost"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>更多</button></div></div>
+      <div class="issues">
+        <div class="listwrap">
+          <div class="banner" data-state-show="readonly"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>你在「Pavenro App」是<b>唯讀成員</b>, 可以查看與搜尋, 不能建立或修改卡片</span></div>
+          <div class="banner warn" data-state-show="conflict"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span><b>陳小晴</b> 剛把 PV-118 改成「已結案」, 你的批次「改狀態：待驗收」沒有套用到這張, 其他 1 張已完成</span><span class="ops"><button class="btn">知道了</button></span></div>
+          <div class="banner bad" data-state-show="error"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>清單更新失敗, 畫面是 10:30 的資料</span><span class="ops"><button class="btn">重試</button></span></div>
+          <div class="query" data-query>
+            <div class="mode" role="group" aria-label="搜尋模式"><button>篩選</button><button class="on">查詢</button></div>
+            <div class="qbox focus" role="searchbox"><span class="k">專案:</span><span class="v">PV</span><span class="h">#未結案</span><span class="k">里程碑:</span><span class="v">12月協作版</span><span class="k">排序:</span><span class="v">到期日</span><i class="cur"></i><span class="cnt">23 張</span></div>
+          </div>
+          <div class="selbar" hidden><b>已選 2 張</b><button class="btn"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="lbl">指派</span></button><button class="btn"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg><span class="lbl">改狀態</span></button><button class="btn"><svg class="i" viewBox="0 0 24 24"><path d="M4 12V4h8l8 8-8 8z"/><circle cx="8.5" cy="8.5" r="1"/></svg><span class="lbl">加標籤</span></button><button class="btn"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span class="lbl">移到里程碑</span></button><button class="btn x" aria-label="取消選取"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+          <div class="mine" data-state-show="mine"><span class="chip">範圍：只看我的 <a href="#list" aria-label="清除範圍">×</a></span><span class="muted">負責人或建立者是你 · 6 張</span></div>
+          <table class="list" data-state-hide="empty loading">
+            <thead><tr><th><span class="cb"></span></th><th style="width:80px">卡號</th><th>摘要</th><th style="width:92px">狀態</th><th style="width:108px">負責人</th><th style="width:88px">到期</th></tr></thead>
+            <tbody>
+              <tr class="sel"><td class="c-cb"><span class="cb on"></span></td><td class="c-id"><a class="id" href="project.html#issue-full">PV-104</a></td><td class="c-sum"><div class="sum"><span>工時 CSV 匯出加總與分析畫面對帳</span><span class="tag c-tag">工時</span></div></td><td class="c-st"><span class="st doing">進行中</span></td><td class="c-who"><span class="who"><span class="av q">晴</span><span class="name">陳小晴</span></span></td><td class="c-due"><span class="due late">逾期 1 天</span></td></tr>
+              <tr><td class="c-cb"><span class="cb"></span></td><td class="c-id"><a class="id" href="project.html#issue-full">PV-112</a></td><td class="c-sum"><div class="sum"><span>看板依負責人分組時保留拖曳排序</span><span class="tag c-tag">看板</span></div></td><td class="c-st"><span class="st doing">進行中</span></td><td class="c-who"><span class="who"><span class="av y">宇</span><span class="name">王小宇</span></span></td><td class="c-due"><span class="due soon">明天</span></td></tr>
+              <tr class="sel"><td class="c-cb"><span class="cb on"></span></td><td class="c-id"><a class="id" href="project.html#issue-full">PV-118</a></td><td class="c-sum"><div class="sum"><span>收件匣未讀數在切換工作空間後沒有歸零</span><span class="hi">高</span><span class="tag t1 c-tag">Bug</span></div></td><td class="c-st"><span class="st review">待驗收</span></td><td class="c-who"><span class="who"><span class="av a">安</span><span class="name">林小安</span></span></td><td class="c-due"><span class="due soon">明天</span></td></tr>
+              <tr><td class="c-cb"><span class="cb"></span></td><td class="c-id"><a class="id" href="project.html#issue-full">PV-115</a></td><td class="c-sum"><div class="sum"><span>專案封存後擋下所有寫入入口</span><span class="tag c-tag">封存</span></div></td><td class="c-st"><span class="st">待辦</span></td><td class="c-who"><span class="who"><span class="av j">杰</span><span class="name">黃小杰</span></span></td><td class="c-due"><span class="due">12/6</span></td></tr>
+              <tr><td class="c-cb"><span class="cb"></span></td><td class="c-id"><a class="id" href="project.html#issue-full">PV-109</a></td><td class="c-sum"><div class="sum"><span>里程碑進度改用已結案卡數計算</span></div></td><td class="c-st"><span class="st doing">進行中</span></td><td class="c-who"><span class="who"><span class="av m">敏</span><span class="name">周小敏</span></span></td><td class="c-due"><span class="due">12/10</span></td></tr>
+              <tr><td class="c-cb"><span class="cb"></span></td><td class="c-id"><a class="id" href="project.html#issue-full">PV-121</a></td><td class="c-sum"><div class="sum"><span>任務範本套用時保留原本已填的標題</span></div></td><td class="c-st"><span class="st review">待驗收</span></td><td class="c-who"><span class="who"><span class="av q">晴</span><span class="name">陳小晴</span></span></td><td class="c-due"><span class="due">12/12</span></td></tr>
+              <tr><td class="c-cb"><span class="cb"></span></td><td class="c-id"><a class="id" href="project.html#issue-full">PV-097</a></td><td class="c-sum"><div class="sum"><span>通知設定頁：SMTP 測試連線與錯誤分類</span><span class="tag c-tag">通知</span></div></td><td class="c-st"><span class="st doing">進行中</span></td><td class="c-who"><span class="who"><span class="av y">宇</span><span class="name">王小宇</span></span></td><td class="c-due"><span class="due">12/13</span></td></tr>
+              <tr><td class="c-cb"><span class="cb"></span></td><td class="c-id"><a class="id" href="project.html#issue-full">PV-101</a></td><td class="c-sum"><div class="sum"><span>統一收件匣：任務與紙條分頁</span><span class="hi">高</span><span class="tag c-tag">通知</span></div></td><td class="c-st"><span class="st blocked">受阻</span></td><td class="c-who"><span class="who"><span class="av y">宇</span><span class="name">王小宇</span></span></td><td class="c-due"><span class="due">12/15</span></td></tr>
+              <tr><td class="c-cb"><span class="cb"></span></td><td class="c-id"><a class="id" href="project.html#issue-full">PV-126</a></td><td class="c-sum"><div class="sum"><span>邀請信連結過期後的重新寄送</span></div></td><td class="c-st"><span class="st">待辦</span></td><td class="c-who"><span class="who"><span class="av j">杰</span><span class="name">黃小杰</span></span></td><td class="c-due"><span class="due">12/18</span></td></tr>
+              <tr><td class="c-cb"><span class="cb"></span></td><td class="c-id"><a class="id" href="project.html#issue-full">PV-124</a></td><td class="c-sum"><div class="sum"><span>手機版看板欄位改成左右滑動</span><span class="tag c-tag">看板</span></div></td><td class="c-st"><span class="st">待辦</span></td><td class="c-who"><span class="who"><span class="av none"></span><span class="name muted">未指派</span></span></td><td class="c-due"><span class="due muted">—</span></td></tr>
+              <tr class="res"><td class="c-cb"><span class="cb"></span></td><td class="c-id"><a class="id res" href="project.html#issue-full">PV-095</a></td><td class="c-sum"><div class="sum"><span>收件匣「全部已讀」只標到畫面載入時間</span></div></td><td class="c-st"><span class="st done">已結案</span></td><td class="c-who"><span class="who"><span class="av y">宇</span><span class="name">王小宇</span></span></td><td class="c-due"><span class="due muted">12/3</span></td></tr>
+            </tbody>
+          </table>
+          <div class="empty" data-state-show="empty"><b>沒有符合條件的卡</b><p>上面的查詢條件目前沒有卡。拿掉一兩個條件再試, 或確認卡片是不是已經結案</p><div class="ops"><button class="btn">清除全部條件</button><button class="btn ghost">拿掉「里程碑: 12月協作版」</button></div></div>
+          <div class="skelrows" data-state-show="loading" aria-label="載入中"><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div><div><span class="skel"></span><span class="skel w60"></span><span class="skel"></span><span class="skel w80"></span></div></div>
+          <a class="quickadd" href="project.html#create" data-state-hide="empty loading readonly"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新增卡片</a>
+          <div class="listfoot" data-state-hide="empty loading">顯示 11 / 23 張</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 看板 -->
+    <section class="view" data-view="board">
+      <div class="ph"><h1>看板</h1><span class="picker">Pavenro App · 預設看板<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span><span class="picker">12 月協作版<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span><div class="act"><div class="pk" data-state-hide="readonly"><a class="picker lanepick" href="#boardmenu" style="border-color:transparent;background:#eef0f4"><span data-lanelabel>泳道：無</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></a>
+        <div class="dropdown right" data-lanemenu hidden>
+          <h6>分泳道</h6>
+          <a href="#board" data-lane="none"><svg class="i ck" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>不分泳道</a>
+          <a href="#boardlanes" data-lane="people"><svg class="i ck" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>依負責人</a>
+          <a href="#board" data-lane="prio"><svg class="i ck" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>依優先度</a>
+          <a href="#board" data-lane="epic"><svg class="i ck" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>依父卡</a>
+          <div class="dsep"></div>
+          <p class="dnote">設定會存在這個看板, 下次打開維持一樣</p>
+        </div></div><a class="btn ghost" href="project.html#boardcfg" data-state-hide="readonly">看板設定</a></div></div>
+      <div class="scope"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg><span>這個看板顯示 <b>Pavenro App</b> 裡、里程碑是 <b>12 月協作版</b> 的卡 · 符合 23 張, 另外手動加入 1 張, 共 24 張</span><a href="project.html#boardcfg" data-state-hide="readonly">修改範圍</a></div>
+      <p class="wipline">WIP 上限每人 2 張（待辦、已結案不算）· <b>王小宇 3 / 2 超過</b> · 陳小晴 2 · 林小安 2 · 周小敏 1</p>
+      <div class="banner" data-state-show="readonly"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>你在「Pavenro App」是<b>唯讀成員</b>, 卡片不能拖曳</span></div>
+      <div class="banner bad" data-state-show="error"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>看板更新失敗, 畫面是 10:30 的資料；這段時間的拖曳還沒存</span><span class="ops"><button class="btn">重試</button></span></div>
+      <div class="banner warn" data-state-show="conflict"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span><b>陳小晴</b> 剛把 PV-118 移到「已結案」, 你的拖曳沒有套用, 卡片已回到最新位置</span><span class="ops"><button class="btn">知道了</button></span></div>
+      <div class="banner info" data-state-show="filtered"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span>篩選「負責人：王小宇」顯示 <b>4 / 24 張</b>。欄頭寫成「本篩選 / 完整看板」；WIP 仍以完整看板計算, 王小宇 3 / 2 超過上限</span><span class="ops"><button class="btn">清除篩選</button></span></div>
+      <div class="mtabs" role="tablist" aria-label="狀態"><button data-col="0">待辦<span class="c">4</span></button><button class="on" data-col="1">進行中<span class="c">5</span></button><button data-col="2">受阻<span class="c">1</span></button><button data-col="3">待驗收<span class="c">2</span></button><button data-col="4">已結案<span class="c">12</span></button></div>
+      <div class="empty" data-state-show="empty"><b>這個看板目前沒有卡</b><p>範圍是 Pavenro App 裡里程碑「12 月協作版」的卡。建立第一張卡, 或修改範圍收進其他里程碑</p><div class="ops"><button class="btn pri">新增卡片</button><a class="btn" href="project.html#boardcfg">修改範圍</a></div></div>
+      <div class="bskel" data-state-show="loading" aria-label="載入中"><div><span class="skel w60"></span><i></i><i></i><i></i></div><div><span class="skel w60"></span><i></i><i></i></div><div><span class="skel w40"></span><i></i></div><div><span class="skel w60"></span><i></i><i></i></div><div><span class="skel w40"></span><i></i><i></i><i></i></div></div>
+      <div class="boardwrap" data-state-hide="empty loading">
+        <div class="bgrid flat" data-show="1" data-board="flat">
+          <div class="bh"><span class="st"></span>待辦<span class="c" data-state-hide="filtered">4</span><span class="c" data-state-show="filtered">0 / 4</span></div>
+          <div class="bh doing"><span class="st doing"></span>進行中<span class="c" data-state-hide="filtered">5</span><span class="c" data-state-show="filtered">2 / 5</span></div>
+          <div class="bh blocked"><span class="st blocked"></span>受阻<span class="c" data-state-hide="filtered">1</span><span class="c" data-state-show="filtered">1 / 1</span></div>
+          <div class="bh review"><span class="st review"></span>待驗收<span class="c" data-state-hide="filtered">2</span><span class="c" data-state-show="filtered">0 / 2</span></div>
+          <div class="bh done"><span class="st done"></span>已結案<span class="c" data-state-hide="filtered">12</span><span class="c" data-state-show="filtered">1 / 12</span></div>
+          <div class="cell"><div class="card l"><div class="top1"><a class="id" href="project.html#issue-full">PV-115</a><span class="av j">杰</span></div><div class="ct">專案封存後擋下所有寫入入口</div><div class="cf"><span class="tag">封存</span><span>12/6</span></div></div><div class="card"><div class="top1"><a class="id" href="project.html#issue-full">PV-126</a><span class="av j">杰</span></div><div class="ct">邀請信連結過期後的重新寄送</div><div class="cf"><span>12/18</span></div></div><div class="card l"><div class="top1"><a class="id" href="project.html#issue-full">PV-124</a><span class="av none"></span></div><div class="ct">手機版看板欄位改成左右滑動</div><div class="cf"><span class="tag">看板</span></div></div><div class="card l"><div class="top1"><a class="id" href="project.html#issue-full">PV-125</a><span class="av none"></span></div><div class="ct">範本管理頁的空白狀態文案</div></div></div>
+          <div class="cell"><div class="card cur"><div class="top1"><a class="id" href="project.html#issue-full">PV-104</a><span class="av q">晴</span></div><div class="ct">工時 CSV 匯出加總與分析畫面對帳</div><div class="cf"><span class="tag">工時</span><span class="due late">逾期 1 天</span></div></div><div class="card drag"><div class="top1"><a class="id" href="project.html#issue-full">PV-112</a><span class="av y">宇</span></div><div class="ct">看板依負責人分組時保留拖曳排序</div><div class="cf"><span class="tag">看板</span><span class="due soon">明天</span></div></div><div class="card"><div class="top1"><a class="id" href="project.html#issue-full">PV-109</a><span class="av m">敏</span></div><div class="ct">里程碑進度改用已結案卡數計算</div><div class="cf"><span>12/10</span></div></div><div class="card"><div class="top1"><a class="id" href="project.html#issue-full">PV-097</a><span class="av y">宇</span></div><div class="ct">通知設定頁：SMTP 測試連線與錯誤分類</div><div class="cf"><span class="tag">通知</span><span>12/13</span></div></div><div class="card l"><div class="top1"><a class="id" href="project.html#issue-full">PV-107</a><span class="av a">安</span></div><div class="ct">工時日曆週末顯示調整</div><div class="cf"><span>12/16</span></div></div></div>
+          <div class="cell"><div class="card h"><div class="top1"><a class="id" href="project.html#issue-full">PV-101</a><span class="av y">宇</span></div><div class="ct">統一收件匣：任務與紙條分頁</div><div class="cf"><span class="hi">高</span><span>等 PV-118</span></div></div></div>
+          <div class="cell"><div class="drop" aria-hidden="true"></div><div class="card h"><div class="top1"><a class="id" href="project.html#issue-full">PV-118</a><span class="av a">安</span></div><div class="ct">收件匣未讀數在切換工作空間後沒有歸零</div><div class="cf"><span class="tag t1">Bug</span><span class="hi">高</span><span class="due soon">明天</span></div></div><div class="card"><div class="top1"><a class="id" href="project.html#issue-full">PV-121</a><span class="av q">晴</span></div><div class="ct">任務範本套用時保留原本已填的標題</div><div class="cf"><span>12/12</span></div></div></div>
+          <div class="cell"><div class="card res"><div class="top1"><a class="id res" href="project.html#issue-full">PV-095</a><span class="av y">宇</span></div><div class="ct">收件匣「全部已讀」只標到畫面載入時間</div></div><div class="card res"><div class="top1"><a class="id res" href="project.html#issue-full">PV-093</a><span class="av a">安</span></div><div class="ct">工作空間 SMTP 密碼不回傳到畫面</div></div><span class="more">還有 10 張</span></div>
+        </div>
+        <div class="bgrid" data-show="1" data-board="lanes" hidden>
+          <div class="bh"><span class="st"></span>待辦<span class="c">4</span></div>
+          <div class="bh doing"><span class="st doing"></span>進行中<span class="c">5</span></div>
+          <div class="bh blocked"><span class="st blocked"></span>受阻<span class="c">1</span></div>
+          <div class="bh review"><span class="st review"></span>待驗收<span class="c">2</span></div>
+          <div class="bh done"><span class="st done"></span>已結案<span class="c">13</span></div>
+
+          <div class="lane"><svg class="i tw" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span class="av y">宇</span>王小宇<span class="muted">4 張</span><span class="warn">同時處理 3 / 2</span></div>
+          <div class="cell"></div>
+          <div class="cell">
+            <div class="card drag"><div class="top1"><a class="id" href="project.html#issue-full">PV-112</a></div><div class="ct">看板依負責人分組時保留拖曳排序</div><div class="cf"><span class="tag">看板</span><span class="due soon">明天</span></div></div>
+            <div class="card"><div class="top1"><a class="id" href="project.html#issue-full">PV-097</a></div><div class="ct">通知設定頁：SMTP 測試連線與錯誤分類</div><div class="cf"><span class="tag">通知</span><span>12/13</span></div></div>
+          </div>
+          <div class="cell"><div class="card h"><div class="top1"><a class="id" href="project.html#issue-full">PV-101</a></div><div class="ct">統一收件匣：任務與紙條分頁</div><div class="cf"><span>等 PV-118</span></div></div></div>
+          <div class="cell"></div>
+          <div class="cell"><div class="card"><div class="top1"><a class="id res" href="project.html#issue-full">PV-095</a></div><div class="ct">收件匣「全部已讀」只標到畫面載入時間</div></div><span class="more">還有 4 張</span></div>
+
+          <div class="lane"><svg class="i tw" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span class="av q">晴</span>陳小晴<span class="muted">2 張</span></div>
+          <div class="cell"></div>
+          <div class="cell"><div class="card cur"><div class="top1"><a class="id" href="project.html#issue-full">PV-104</a></div><div class="ct">工時 CSV 匯出加總與分析畫面對帳</div><div class="cf"><span class="tag">工時</span><span class="due late">逾期 1 天</span></div></div></div>
+          <div class="cell"></div>
+          <div class="cell"><div class="card"><div class="top1"><a class="id" href="project.html#issue-full">PV-121</a></div><div class="ct">任務範本套用時保留原本已填的標題</div><div class="cf"><span>12/12</span></div></div></div>
+          <div class="cell"><span class="more">4 張</span></div>
+
+          <div class="lane"><svg class="i tw" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span class="av a">安</span>林小安<span class="muted">2 張</span></div>
+          <div class="cell"></div>
+          <div class="cell"><div class="card l"><div class="top1"><a class="id" href="project.html#issue-full">PV-107</a></div><div class="ct">工時日曆週末顯示調整</div><div class="cf"><span>12/16</span></div></div></div>
+          <div class="cell"></div>
+          <div class="cell"><div class="drop" aria-hidden="true"></div><div class="card h"><div class="top1"><a class="id" href="project.html#issue-full">PV-118</a></div><div class="ct">收件匣未讀數在切換工作空間後沒有歸零</div><div class="cf"><span class="tag t1">Bug</span><span class="due soon">明天</span></div></div></div>
+          <div class="cell"><span class="more">3 張</span></div>
+
+          <div class="lane"><svg class="i tw" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span class="av m">敏</span>周小敏<span class="muted">1 張</span></div>
+          <div class="cell"></div>
+          <div class="cell"><div class="card"><div class="top1"><a class="id" href="project.html#issue-full">PV-109</a></div><div class="ct">里程碑進度改用已結案卡數計算</div><div class="cf"><span>12/10</span></div></div></div>
+          <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+
+          <div class="lane"><svg class="i tw" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span class="av j">杰</span>黃小杰<span class="muted">2 張</span></div>
+          <div class="cell">
+            <div class="card l"><div class="top1"><a class="id" href="project.html#issue-full">PV-115</a></div><div class="ct">專案封存後擋下所有寫入入口</div><div class="cf"><span class="tag">封存</span><span>12/6</span></div></div>
+            <div class="card"><div class="top1"><a class="id" href="project.html#issue-full">PV-126</a></div><div class="ct">邀請信連結過期後的重新寄送</div><div class="cf"><span>12/18</span></div></div>
+          </div>
+          <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"><span class="more">2 張</span></div>
+
+          <div class="lane"><svg class="i tw" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span class="av none"></span>未指派<span class="muted">2 張</span></div>
+          <div class="cell">
+            <div class="card l"><div class="top1"><a class="id" href="project.html#issue-full">PV-124</a></div><div class="ct">手機版看板欄位改成左右滑動</div><div class="cf"><span class="tag">看板</span></div></div>
+            <div class="card l"><div class="top1"><a class="id" href="project.html#issue-full">PV-125</a></div><div class="ct">範本管理頁的空白狀態文案</div></div>
+          </div>
+          <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+        </div>
+      </div>
+
+    <!-- 看板上的卡片預覽 -->
+    <aside class="peek" data-peek hidden aria-label="卡片預覽">
+      <header><span data-state-hide="forbidden"><a class="id" href="project.html#issue-full">PV-104</a> <span class="muted">Pavenro App</span></span><span data-state-show="forbidden" class="muted">卡片預覽</span><span class="ops"><a class="btn ghost" href="project.html#issue-full" data-state-hide="forbidden">開啟完整頁</a><a class="ib" href="#board" data-close aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a></span></header>
+      <div class="pbody" data-state-hide="forbidden">
+        <div class="banner warn" data-state-show="conflict"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span><b>陳小晴</b> 在 10:42 改了這張卡的到期日。你的留言草稿還在, 送出前請確認</span><span class="ops"><button class="btn">看變更</button></span></div>
+        <h2>工時 CSV 匯出加總與分析畫面對帳</h2>
+        <dl class="pf"><dt>狀態</dt><dd><span class="st doing">進行中</span></dd><dt>負責人</dt><dd><span class="av q">晴</span>陳小晴</dd><dt>到期日</dt><dd><span class="due late" data-state-hide="conflict">12/3 · 逾期 1 天</span><span class="due soon" data-state-show="conflict">12/5 · 陳小晴 剛改</span></dd><dt>里程碑</dt><dd>12 月協作版</dd><dt>工時</dt><dd>5 小時 / 估 8 小時</dd></dl>
+        <p>主管月底要把工時匯進試算表對帳, 現在匯出的總分鐘數和「工時分析」差了 30 分鐘, 原因是作廢的紀錄被算進去</p>
+        <h3>完成條件 <span class="muted">2 / 4</span></h3>
+        <h3>最新留言</h3>
+        <div class="pc"><span class="av y">宇</span><div><b>王小宇</b> <span class="muted">12/3 10:05</span><p><span class="mention">@陳小晴</span> 月底前要給禾田, 週五前能進待驗收嗎？</p></div></div>
+        <div class="composer"><textarea>可以, 我週四下午先送一版</textarea><div class="cbar"><span>草稿已自動保存</span><button class="btn pri">留言</button></div></div>
+      </div>
+      <div class="empty" data-state-show="forbidden"><b>你沒有這張卡的權限</b><p>可能已被移出這個專案, 或卡片已移到你看不到的專案。卡片內容不會顯示</p><div class="ops"><a class="btn" href="#board">回到看板</a></div></div>
+    </aside>
+    </section>
+
+    
+
+
+    
+
+    
+  </div>
+</div>
+<script type="application/json" id="screens">
+[
+  { "id": "home", "hash": "home" },
+  { "id": "list", "hash": "list" },
+  { "id": "board", "hash": "board" },
+  { "id": "board-mini", "hash": "board", "query": "nav=mini", "widths": [1440] },
+  { "id": "boardmenu", "hash": "boardmenu" },
+  { "id": "boardlanes", "hash": "boardlanes" },
+  { "id": "listmenu", "hash": "listmenu" },
+  { "id": "listsel", "hash": "listsel" },
+  { "id": "home-widgets", "hash": "home/widgets" },
+  { "id": "home-empty", "hash": "home/empty" },
+  { "id": "home-loading", "hash": "home/loading" },
+  { "id": "home-error", "hash": "home/error" },
+  { "id": "search", "hash": "search" },
+  { "id": "search-empty", "hash": "search/empty" },
+  { "id": "list-mine", "hash": "list/mine" },
+  { "id": "list-empty", "hash": "list/empty" },
+  { "id": "list-loading", "hash": "list/loading" },
+  { "id": "list-error", "hash": "list/error" },
+  { "id": "list-readonly", "hash": "list/readonly" },
+  { "id": "list-conflict", "hash": "list/conflict" },
+  { "id": "board-filtered", "hash": "board/filtered" },
+  { "id": "board-empty", "hash": "board/empty" },
+  { "id": "board-loading", "hash": "board/loading" },
+  { "id": "board-error", "hash": "board/error" },
+  { "id": "board-conflict", "hash": "board/conflict" },
+  { "id": "board-readonly", "hash": "board/readonly" },
+  { "id": "peek", "hash": "peek" },
+  { "id": "peek-conflict", "hash": "peek/conflict" },
+  { "id": "peek-forbidden", "hash": "peek/forbidden" }
+]
+</script>
+<script src="shared/shell.js"></script>
+<script>
+// 看板格子標上欄位序號, 手機版用狀態標籤切換
+document.querySelectorAll('.bgrid').forEach(grid => {
+  let col = 0;
+  grid.querySelectorAll(':scope > .cell').forEach(cell => { cell.dataset.col = col; col = (col + 1) % 5; });
+});
+document.querySelectorAll('.mtabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.mtabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.bgrid').forEach(grid => { grid.dataset.show = b.dataset.col; });
+}));
+
+// 舊網址導向 project.html 的正式頁
+const moved = { issue: 'issue-full', boardcfg: 'boardcfg', settings: 'settings' };
+const oldHash = location.hash.slice(1).split('/')[0];
+if (moved[oldHash]) location.replace('project.html#' + moved[oldHash]);
+Shell.init({
+  defaultView: 'home',
+  aliases: { listmenu: 'list', listsel: 'list', boardlanes: 'board', boardmenu: 'board', peek: 'board', search: 'home' },
+  navOf: { home: 'home', list: 'list', board: 'board' },
+  onShow(raw) {
+    const lanes = raw === 'boardlanes';
+    document.querySelector('[data-board="flat"]').hidden = lanes;
+    document.querySelector('[data-board="lanes"]').hidden = !lanes;
+    document.querySelector('[data-lanelabel]').textContent = lanes ? '泳道：負責人' : '泳道：無';
+    document.querySelector('[data-lanemenu]').hidden = raw !== 'boardmenu';
+    document.querySelectorAll('[data-lane]').forEach(a => a.classList.toggle('on', a.dataset.lane === (lanes ? 'people' : 'none')));
+    document.querySelector('[data-menu]').hidden = raw !== 'listmenu';
+    document.body.classList.toggle('selecting', raw === 'listsel');
+    document.querySelector('.selbar').hidden = raw !== 'listsel';
+    document.querySelector('[data-query]').hidden = raw === 'listsel';
+    document.querySelector('[data-peek]').hidden = raw !== 'peek';
+    document.querySelector('[data-search]').hidden = raw !== 'search';
+  }
+});
+</script>
+</body>
+</html>
